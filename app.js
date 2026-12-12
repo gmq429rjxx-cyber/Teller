@@ -129,7 +129,7 @@ function persist(key,data){if(!data)return;const body=JSON.parse(JSON.stringify(
   chains[key]=(chains[key]||Promise.resolve()).then(()=>kvSet(key,body)).catch(e=>toast('Speichern fehlgeschlagen – Speicher am iPhone voll? Bitte Backup machen.'))}
 const cleanDay=(d,k)=>{const o={...d,date:k};delete o.tage;delete o.woche;delete o.portion;return o};
 function saveDay(d){if(S.days[d])S.days[d]=cleanDay(S.days[d],d),S.days[d].u=Date.now();saveLocal();clearTimeout(tmr[d]);tmr[d]=setTimeout(()=>{tmr[d]=null;persist('day-'+d,S.days[d])},250)}
-function flush(){if(slT)saveNow();for(const k in tmr)if(tmr[k]){clearTimeout(tmr[k]);tmr[k]=null;persist('day-'+k,S.days[k])}}
+function flush(){for(const k in tmr)if(tmr[k]){clearTimeout(tmr[k]);tmr[k]=null;persist('day-'+k,S.days[k])}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function saveProfile(){persist('profile',S.profile)}
 function day(d){return S.days[d]||(S.days[d]={date:d,meals:[],weight:null,sleepH:null,sleepQ:null,energy:null,workouts:[]})}

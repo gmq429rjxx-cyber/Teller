@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teller</title>
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1d5c47" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14261e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Teller">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><h1>Mein Teller</h1><span class="sync" id="sync">Lade …</span></div>
+  <div class="datenav"><button id="prevD" aria-label="Vorheriger Tag">‹</button><strong id="dateLbl">Heute</strong><button id="nextD" aria-label="Nächster Tag">›</button></div>
+  <div class="sum">
+    <div class="plate"><svg viewBox="0 0 120 120" id="plate" aria-hidden="true"></svg><div class="c"><b id="kcalBig" class="num">0</b><span id="kcalGoal">kcal</span></div></div>
+    <div class="side"><p id="kcalRest" class="num">–</p><p id="protLine"></p><div class="amp" id="ampLine"></div></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="heute" aria-selected="true">Heute</button>
+    <button role="tab" data-tab="kantine" aria-selected="false">Kantine</button>
+    <button role="tab" data-tab="auswertung" aria-selected="false">Auswertung</button>
+    <button role="tab" data-tab="essen" aria-selected="false">Lebensmittel</button>
+    <button role="tab" data-tab="training" aria-selected="false">Training</button>
+    <button role="tab" data-tab="profil" aria-selected="false">Profil</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section id="t-heute">
+  <div class="card" id="plCheck" hidden></div>
+  <div class="card" id="setupHint" hidden><h2>Willkommen bei Mein Teller</h2><p style="margin:0 0 12px">Trag zuerst unter <b>Profil</b> Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
+  <div class="card" id="kToday" hidden></div>
+  <div class="card">
+    <h2>Mahlzeit eintragen</h2>
+    <div class="chips" id="slots"></div>
+    <textarea id="desc" placeholder="Was hast du gegessen? z.B. Leberkässemmel mit Senf, Cola 0,5 l"></textarea>
+    <div class="row">
+      <label class="photo">Foto<input type="file" id="photo" accept="image/*" multiple></label>
+      <span id="prev" aria-label="Fotos"></span>
+      <span class="sp"></span>
+      <button class="ghost" id="manual">Eintragen</button>
+      <button class="pri" id="analyze">kcal schätzen</button>
+    </div>
+    <p class="status" id="status"></p>
+    <p class="note" id="aiNote"></p>
+  </div>
+  <div class="card" id="pending" hidden></div>
+  <div class="card water">
+    <h2>Wasser <span class="num" id="wTxt">0 / 2,0 l</span></h2>
+    <div class="wbar"><i id="wFill"></i></div>
+    <div class="row">
+      <button class="ghost" data-w="-250" aria-label="250 ml abziehen">−</button>
+      <span class="sp"></span>
+      <button class="pri" data-w="250">+ Glas 0,25 l</button>
+      <button class="pri" data-w="500">+ Flasche 0,5 l</button>
+    </div>
+    <p class="note" id="wNote"></p>
+  </div>
+  <div class="card" id="nutri"></div>
+  <details class="card fold" id="mealsCard"><summary><h2>Gegessen</h2><span class="fs" id="mealsSum"></span></summary><div id="meals"></div></details>
+  <details class="card fold ideas">
+    <summary><h2>Jausen-Ideen</h2><span class="fs" id="ideasSum"></span></summary>
+    <p class="note" style="margin:0 0 10px">Vorschläge für 9 Uhr und die Abendjause – passend zu dem, was du bisher isst, und zu deinen Zielen.</p>
+    <button class="pri" id="ideasBtn">Ideen holen</button>
+    <div id="ideasOut"></div>
+  </details>
+  <details class="card fold">
+    <summary><h2>Tageswerte</h2><span class="fs" id="dSum"></span></summary>
+    <div class="grid4">
+      <label>Schritte<input id="dSteps" inputmode="numeric" placeholder="–"></label>
+      <label>Etagen<input id="dFloors" inputmode="numeric" placeholder="–"></label>
+      <label>Gewicht kg<input id="dWeight" inputmode="decimal" placeholder="–"></label>
+      <label>Schlaf Stunden<input id="dSleep" inputmode="decimal" placeholder="–"></label>
+      <label>Schlafqualität<select id="dSleepQ"><option value="">–</option><option value="1">1 schlecht</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 super</option></select></label>
+      <label>Energie<select id="dEnergy"><option value="">–</option><option value="1">1 müde</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 fit</option></select></label>
+    </div>
+  </details>
+</section>
+
+<section id="t-kantine" hidden>
+  <details class="card fold" id="mCard">
+    <summary><h2>Speiseplan einlesen</h2><span class="fs">neuer Plan</span></summary>
+    <p class="note" style="margin:0 0 12px">Foto vom Aushang, Screenshot oder Bilddatei, auch mehrere. Oder den Text einfügen. Claude schätzt jedes Gericht und markiert die beste Wahl pro Tag.</p>
+    <div class="row" style="margin-top:0"><label class="photo">Fotos / Bilder<input type="file" id="mFiles" accept="image/*" multiple></label><span id="mCount" class="note" style="margin:0"></span></div>
+    <textarea id="mText" placeholder="oder Text einfügen, z.B. Montag: Schweinsbraten mit Knödel, Gemüselaibchen mit Reis …" style="margin-top:12px"></textarea>
+    <div class="row"><span class="sp"></span><button class="pri" id="mGo">Speiseplan auswerten</button></div>
+    <p class="status" id="mStatus"></p>
+  </details>
+  <div id="menuOut"></div>
+</section>
+
+<section id="t-auswertung" hidden>
+  <div class="seg" role="group" aria-label="Zeitraum"><button data-range="7" aria-pressed="true">7 Tage</button><button data-range="14" aria-pressed="false">14 Tage</button><button data-range="30" aria-pressed="false">30 Tage</button></div>
+  <div id="stats"></div>
+  <details class="card fold coach">
+    <summary><h2>Wochen-Feedback</h2><span class="fs" id="coachSum"></span></summary>
+    <p class="note" style="margin:0 0 10px">Claude liest deine letzten 14 Tage und sagt dir, was gut läuft, was du tauschen solltest und was du weglassen kannst.</p>
+    <button class="pri" id="coachBtn">Feedback holen</button>
+    <div id="coach"></div>
+  </details>
+</section>
+
+<section id="t-essen" hidden>
+  <div class="guide">
+    <div><b>Tellerregel</b>½ Gemüse oder Salat, ¼ Eiweiß, ¼ Beilage. Gilt auch in der Kantine.</div>
+    <div><b>9 Uhr Arbeit</b>Eiweiß statt Gebäck: Skyr, Topfen, Eier, Schinken-Vollkornweckerl statt Leberkäs oder Plunder.</div>
+    <div><b>Abendjause</b>1–2 Scheiben Brot, dazu Topfen- oder Hüttenkäse und viel rohes Gemüse. 2–3 h vor dem Schlafen fertig.</div>
+  </div>
+  <div class="card">
+    <input id="fq" type="text" placeholder="Suchen, z.B. Semmel, Bier, Topfen" aria-label="Lebensmittel suchen">
+    <div class="chips" id="ff" style="margin:12px 0 0">
+      <label><input type="radio" name="ff" value="" checked><span>Alle</span></label>
+      <label><input type="radio" name="ff" value="gruen"><span>Grün</span></label>
+      <label><input type="radio" name="ff" value="gelb"><span>Gelb</span></label>
+      <label><input type="radio" name="ff" value="rot"><span>Rot</span></label>
+    </div>
+    <div id="foods"></div>
+    <p class="note">Alles, was du unter „Heute“ speicherst, kommt automatisch in diese Liste (mit „× gegessen“). Mit + kommt ein Lebensmittel in „Prüfen &amp; speichern“, mit × löschst oder blendest du es aus. Standard-Werte sind Richtwerte pro üblicher Portion.</p>
+  </div>
+</section>
+
+<section id="t-training" hidden>
+  <div class="card" id="timer" hidden></div>
+  <div class="card" id="extW">
+    <h2>Training aus anderer App</h2>
+    <p class="note" style="margin:0 0 10px">Z. B. „Workouts zuhause“: nach dem Training hier kurz eintragen.</p>
+    <div class="pf">
+      <label>Was<input id="exName" type="text" value="Workouts zuhause" placeholder="z.B. Bauchmuskeln Anfänger"></label>
+      <label>Programm / Notiz<input id="exNote" type="text" placeholder="z.B. Bauchmuskeln Anfänger"></label>
+      <label>Minuten<input id="exMin" inputmode="numeric" placeholder="20"></label>
+      <label>kcal laut App (optional)<input id="exKcal" inputmode="numeric" placeholder="–"></label>
+    </div>
+    <div class="row"><span class="sp"></span><button class="pri" id="exSave">Eintragen</button></div>
+  </div>
+  <div id="programs"></div>
+  <div class="card"><h2>Wochenplan</h2><table style="margin-bottom:8px"><tbody><tr><td>Montag</td><td>Einstieg Brust &amp; Bauch</td></tr><tr><td>Dienstag</td><td>30 min zügig gehen</td></tr><tr><td>Mittwoch</td><td>Einstieg Ganzkörper</td></tr><tr><td>Donnerstag</td><td>Einstieg Brust &amp; Bauch</td></tr><tr><td>Fr – So</td><td>Spaziergang, frei</td></tr></tbody></table><p class="note" style="margin-bottom:16px">Brust braucht 48 h Pause, deshalb nicht zwei Tage hintereinander. Steigern: nach 2–3 Wochen auf Stufe 2. Liegestütz leichter machen: höhere Kante (Tisch statt Couch) oder an der Wand.</p><h2>Deine Trainings</h2><div id="whist"></div><p class="note">Am besten zwischen 19:00 und 20:30, damit der Puls vor dem Schlafen wieder unten ist. Ziel: 3–4× pro Woche.</p></div>
+</section>
+
+<section id="t-profil" hidden>
+  <div class="card">
+    <h2>Dein Ziel</h2>
+    <div class="pf">
+      <label>Größe cm<input id="pf-height" inputmode="numeric"></label>
+      <label>Gewicht aktuell kg<input id="pf-weight" inputmode="decimal"></label>
+      <label>Zielgewicht kg<input id="pf-target" inputmode="decimal"></label>
+      <label>Alter<input id="pf-age" inputmode="numeric"></label>
+      <label>Geschlecht<select id="pf-sex"><option value="m">männlich</option><option value="w">weiblich</option></select></label>
+      <label>Alltag<select id="pf-act"><option value="1.25">Büro, kaum Bewegung</option><option value="1.35">Büro + etwas Bewegung</option><option value="1.5">viel auf den Beinen</option></select></label>
+      <label>Defizit pro Tag<select id="pf-deficit"><option value="300">300 kcal (sanft)</option><option value="500">500 kcal (ca. 0,5 kg/Woche)</option><option value="700">700 kcal (zügig)</option></select></label>
+      <label>Eigenes kcal-Ziel (optional)<input id="pf-manual" inputmode="numeric" placeholder="leer = berechnet"></label>
+      <label class="chk"><input type="checkbox" id="pf-gf">Ich esse glutenfrei</label>
+      <label style="grid-column:1/-1">Infos für Claude (Gewohnheiten, Vorlieben)<textarea id="pf-info" style="min-height:96px" placeholder="z.B. kein Frühstück, Jause um 9 in der Arbeit, mittags Kantine, abends Jause zu Hause; mag nichts Scharfes; kein Alkohol"></textarea></label>
+    </div>
+    <p id="pfGoal" style="font-weight:700;margin:14px 0 0"></p>
+    <div class="row"><button class="pri" id="pfSave">Speichern</button></div>
+  </div>
+  <div class="card">
+    <h2>KI (Claude-API)</h2>
+    <p class="note" style="margin:0 0 10px">Für „kcal schätzen“, Speiseplan, Ideen und Feedback. Den Key erstellst du in der Claude Console unter API Keys (beginnt mit sk-ant-). Er bleibt nur auf diesem iPhone.</p>
+    <div class="pf">
+      <label>API-Key<input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+      <label>Modell<select id="ai-model"></select></label>
+    </div>
+    <p class="note" id="aiState"></p>
+    <div class="row"><button class="pri" id="ai-save">Speichern</button><button class="ghost" id="ai-del">Key entfernen</button></div>
+  </div>
+  <div class="card">
+    <h2>Daten</h2>
+    <p class="note" id="syncLong" style="margin:0 0 10px"></p>
+    <p class="note" id="bkInfo" style="margin:0 0 10px;font-weight:700"></p>
+    <div class="row" style="margin-top:0"><button class="pri" id="bkBtn">Backup erstellen</button><label class="photo">Wiederherstellen<input type="file" id="bkFile" accept=".json,application/json"></label></div>
+    <p class="note">Das Backup enthält alle Einträge, Profil und Speiseplan als Datei. Speicher es in der Dateien-App oder in iCloud Drive – einmal im Monat reicht. Ohne Backup sind die Daten weg, wenn die App gelöscht wird. Beim Wiederherstellen werden nur fehlende oder ältere Tage ersetzt.</p>
+    <button class="ghost" id="exportBtn" style="margin-top:8px">Alle Daten kopieren (JSON)</button>
+  </div>
+</section>
+</main>
+<div id="plaus" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

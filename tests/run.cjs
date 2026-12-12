@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+/*
+ * Teller – End-to-End-Tests (nur fiktive Beispieldaten).
+ * Start:  node tests/run.cjs   (braucht das npm-Paket "playwright"; BROWSER=chromium oder webkit)
+ * Die Claude-API wird nie aufgerufen: alle Anfragen an api.anthropic.com werden abgefangen.
+ */
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const ENGINE = process.env.BROWSER || 'chromium';
+const engine = require('playwright')[ENGINE];
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.webmanifest':'application/manifest+json'};
+let fakeVersion = null;
+const server = http.createServer((q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  if (p === '/version.json' && fakeVersion) { r.writeHead(200, {'content-type':'application/json'}); return r.end(JSON.stringify({version:fakeVersion})); }
+  const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r);
+});
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const MEAL = {items:[{name:'Testgericht', menge:'1 Portion', kcal:600, eiweiss:35, kh:60, fett:22, ballast:5, ampel:'gelb'}], tipp:'Salat dazu'};
+let browser, ctx, page, base, errors = [], lastAsk = null, reply = MEAL;
+const results = [], ok = (c, m) => { if (!c) throw new Error(m); };
+async function test(name, fn){ const t0 = Date.now(); try { await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitüberschreitung')), 60000))]); ok(!errors.length, 'Seitenfehler: ' + errors.join(' | ')); results.push([true, name, Date.now() - t0]); } catch (e) { results.push([false, name, e.message]); } errors = []; }
+async function fresh(){
+  if (ctx) await ctx.close();
+  const copt = {viewport:{width:390, height:844}, isMobile:ENGINE !== 'firefox', hasTouch:true, acceptDownloads:true};
+  ctx = ENGINE === 'webkit' ? await engine.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'tl-')), copt) : await browser.newContext(copt);
+  await ctx.route('https://api.anthropic.com/**', r => { try { lastAsk = JSON.parse(r.request().postData() || 'null'); } catch (_) { lastAsk = null; }
+    return r.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body:JSON.stringify({content:[{type:'text', text:JSON.stringify(reply)}]})}); });
+  page = ctx.pages()[0] || await ctx.newPage(); page.setDefaultTimeout(8000);
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(base); await page.waitForTimeout(700);
+}
+const tab = async t => { await page.click(`nav.tabs [data-tab="${t}"]`); await page.waitForTimeout(200); };
+async function setKey(){ await tab('profil'); await page.fill('#ai-key', 'sk-ant-test-0000'); await page.click('#ai-save'); await page.waitForTimeout(200); await tab('heute'); }
+async function saveMeal(){ await page.click('#pending [data-act=save]'); await page.waitForTimeout(300); if (await page.$('[data-pl="1"]')) { await page.click('[data-pl="1"]'); await page.waitForTimeout(300); } }
+
+(async () => {
+  await new Promise(r => server.listen(0, r)); base = 'http://localhost:' + server.address().port + '/';
+  browser = ENGINE === 'webkit' ? null : await engine.launch();
+
+  await test('Start ohne Fehler, Hinweis auf Profil', async () => {
+    await fresh(); ok(await page.isVisible('#setupHint'), 'Willkommenshinweis fehlt');
+    ok((await page.textContent('#aiNote')).includes('API-Key'), 'Hinweis auf API-Key fehlt');
+  });
+  await test('Mahlzeit von Hand eintragen bleibt nach Neustart', async () => {
+    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual');
+    await page.fill('#pending [data-f=kcal]', '80'); await saveMeal();
+    ok((await page.textContent('#kcalBig')).trim() === '80', 'kcal nicht gezählt');
+    await page.reload(); await page.waitForTimeout(800);
+    ok((await page.textContent('#kcalBig')).trim() === '80', 'nach Neustart verloren');
+  });
+  await test('Foto schätzen über API-Key (abgefangen)', async () => {
+    await fresh(); await setKey();
+    await page.fill('#desc', 'Testessen'); await page.setInputFiles('#photo', {name:'a.png', mimeType:'image/png', buffer:TINY_PNG});
+    await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .prow[data-i]');
+    ok(lastAsk && lastAsk.messages[0].content.some(c => c.type === 'image'), 'Foto nicht an Claude geschickt');
+    await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '600', 'geschätzte kcal fehlen');
+  });
+  await test('Key bleibt nur lokal und lässt sich entfernen', async () => {
+    await fresh(); await setKey(); await page.reload(); await page.waitForTimeout(800);
+    ok(!(await page.textContent('#aiNote')).includes('hinterlegen'), 'Key nach Neustart weg');
+    await tab('profil'); await page.click('#ai-del'); await page.waitForTimeout(200);
+    ok((await page.textContent('#aiState')).includes('Noch kein Key'), 'Key nicht entfernt');
+  });
+  await test('Verschlüsseltes Backup und Wiederherstellen', async () => {
+    await fresh(); await page.fill('#desc', 'Banane'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '105'); await saveMeal();
+    await tab('profil'); await page.click('#bkBtn');
+    await page.fill('#bk1', 'geheim1234'); await page.fill('#bk2', 'geheim1234'); await page.click('#bkF [type=submit]');
+    await page.waitForSelector('#bkSave', {timeout:20000});
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#bkSave')]);
+    const file = path.join(os.tmpdir(), 'teller-bk-' + Date.now() + '.json'); await dl.saveAs(file);
+    const j = JSON.parse(fs.readFileSync(file, 'utf8')); ok(j.kind === 'encrypted' && !fs.readFileSync(file, 'utf8').includes('Banane'), 'Backup nicht verschlüsselt');
+    await fresh(); await tab('profil'); await page.setInputFiles('#bkFile', file);
+    await page.fill('#bu1', 'falsch'); await page.click('#buF [type=submit]'); await page.waitForTimeout(1500);
+    await page.fill('#bu1', 'geheim1234'); await page.click('#buF [type=submit]'); await page.waitForTimeout(2500);
+    await tab('heute'); ok((await page.textContent('#kcalBig')).trim() === '105', 'Wiederherstellen fehlgeschlagen');
+  });
+  await test('Update-Hinweis bei neuer Version', async () => {
+    fakeVersion = '2099.01.01-1'; await fresh(); await tab('profil'); await page.click('#updCheck'); await page.waitForTimeout(500);
+    ok(await page.isVisible('#updGo'), 'kein Update-Banner'); fakeVersion = null;
+  });
+  await test('Alle Daten löschen', async () => {
+    await fresh(); await page.fill('#desc', 'Brot'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '110'); await saveMeal();
+    await tab('profil'); await page.click('#wipeGo'); await page.click('#wpYes'); await page.waitForTimeout(1200);
+    ok((await page.textContent('#kcalBig')).trim() === '0', 'Daten nicht gelöscht');
+  });
+  await test('Training: Timer startet und stoppt', async () => {
+    await fresh(); await tab('training'); await page.click('[data-prog="e10"]'); await page.waitForTimeout(500);
+    ok(await page.isVisible('#tmBig'), 'Timer fehlt'); await page.click('[data-tm="stop"]'); ok(await page.isHidden('#timer'), 'Timer bleibt offen');
+  });
+
+  if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();
+  let fail = 0; for (const [p, n, d] of results) { console.log((p ? '✓ ' : '✗ ') + n + (p ? '' : '  → ' + d)); if (!p) fail++; }
+  console.log(`\n${results.length - fail}/${results.length} Tests ok (${ENGINE})`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,5 @@
 {
+const APP_VERSION='2026.12.12-2';
 const SLOTS=[['arbeit','9 Uhr Arbeit'],['mittag','Mittag'],['jause','Abendjause'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -113,8 +114,14 @@ function normDay(m){m.meals=Array.isArray(m.meals)?m.meals.filter(x=>x&&Array.is
 let idbP=null;
 function idb(){return idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('teller',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function kvAll(){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv'),st=t.objectStore('kv'),o={},c=st.openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else res(o)};c.onerror=()=>rej(c.error)})}
+async function kvGet(k){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function kvSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');v===undefined?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
-async function loadAll(){const o=await kvAll();if(o.profile)S.profile={...DEF,...o.profile};if(o.menu)S.menu=o.menu;if(o.foods)S.foods=normFoods(o.foods);if(o.settings)Object.assign(SET,o.settings);
+const META=['settings','snapshots','appVersion'];
+/* Erster Start einer neuen Version: Stand sichern, bevor etwas umgebaut wird. Behält die letzten zwei Stände. */
+async function snapshotBeforeUpdate(o){try{const last=o.appVersion;if(last===APP_VERSION)return;const data={};for(const k in o)if(!META.includes(k))data[k]=o[k];
+  if(Object.keys(data).some(k=>k.startsWith('day-'))){const sn=(o.snapshots||[]).slice(0,1);sn.unshift({at:new Date().toISOString(),from:last||'',to:APP_VERSION,data});await kvSet('snapshots',sn)}
+  await kvSet('appVersion',APP_VERSION)}catch(e){}}
+async function loadAll(){const o=await kvAll();await snapshotBeforeUpdate(o);if(o.profile)S.profile={...DEF,...o.profile};if(o.menu)S.menu=o.menu;if(o.foods)S.foods=normFoods(o.foods);if(o.settings)Object.assign(SET,o.settings);S.snaps=Array.isArray(o.snapshots)?o.snapshots.map(x=>({at:x.at,from:x.from})):[];
   for(const k in o)if(k.startsWith('day-')&&o[k]&&typeof o[k]==='object')S.days[k.slice(4)]=normDay(o[k])}
 function saveLocal(){}function saveNow(){}
 const chains={},tmr={};
@@ -402,7 +409,7 @@ Antworte NUR mit JSON: {"items":[{"name":"kurzer Name","menge":"z.B. 150 g","kca
     pending.items=its;pending.tipp=String((r&&r.tipp)||'').slice(0,200);renderPending();toast('Neu berechnet – prüfen und speichern')}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Berechnen fehlgeschlagen')}
   finally{const x=$('[data-act=recalc]');if(x){x.disabled=false;x.textContent='Neu rechnen'}}}
-const SET={apiKey:'',model:'claude-sonnet-5-5'};
+const SET={apiKey:'',model:'claude-sonnet-5-5',backupEncrypt:true};
 const MODELS={'claude-sonnet-5-5':'Sonnet 5.5 – genauer, ca. 1 Cent pro Foto','claude-haiku-5-5':'Haiku 5.5 – schnell, unter 0,1 Cent pro Foto'};
 const toB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 async function apiJSON(prompt,o){o=o||{};const content=[];for(const b of (o.images||[]))content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await toB64(b)}});content.push({type:'text',text:prompt});
@@ -423,11 +430,12 @@ const mkSample=()=>SET.apiKey?{limits:async()=>({images:true}),json:apiJSON}:nul
 async function deliverFile(filename,data,mime){const file=new File([data],filename,{type:mime});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e&&e.name==='AbortError')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}
+const saveSET=()=>kvSet('settings',{apiKey:SET.apiKey,model:SET.model,backupEncrypt:SET.backupEncrypt!==false});
 function fillAI(){const k=$('#ai-key');if(document.activeElement!==k)k.value=SET.apiKey?'••••••••'+SET.apiKey.slice(-4):'';$('#ai-model').innerHTML=Object.entries(MODELS).map(([v,l])=>`<option value="${v}"${SET.model===v?' selected':''}>${esc(l)}</option>`).join('');
   $('#aiState').textContent=SET.apiKey?'Key hinterlegt – Schätzen per Foto und Text ist aktiv.':'Noch kein Key: Eintragen per Hand und die Lebensmittel-Liste gehen trotzdem.'}
 async function saveAI(){const v=$('#ai-key').value.trim();if(v&&!v.startsWith('••')){if(!/^sk-ant-/.test(v))return toast('Der Key beginnt mit sk-ant-');SET.apiKey=v}SET.model=$('#ai-model').value;
-  await kvSet('settings',{apiKey:SET.apiKey,model:SET.model});sample=mkSample();canImg=!!sample;updateAI();fillAI();toast(SET.apiKey?'Gespeichert – KI ist aktiv':'Gespeichert')}
-async function delAI(){SET.apiKey='';await kvSet('settings',{apiKey:'',model:SET.model});sample=null;canImg=false;updateAI();fillAI();toast('Key entfernt')}
+  await saveSET();sample=mkSample();canImg=!!sample;updateAI();fillAI();toast(SET.apiKey?'Gespeichert – KI ist aktiv':'Gespeichert')}
+async function delAI(){SET.apiKey='';await saveSET();sample=null;canImg=false;updateAI();fillAI();toast('Key entfernt')}
 function ask(p,o){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),90000);return sample.json(p,{...(o||{}),signal:ac.signal}).catch(e=>{throw ac.signal.aborted?{message:'Claude antwortet nicht – bitte nochmal versuchen.'}:e}).finally(()=>clearTimeout(t))}
 const NF=[['0.5','½'],['1','1×'],['1.5','1½'],['2','2×']];
 function renderNach(){const el=$('#pending');el.hidden=false;
@@ -439,11 +447,39 @@ function renderNach(){const el=$('#pending');el.hidden=false;
   <div class="row"><span class="sp"></span><button class="ghost" data-act="cancel">Abbrechen</button><button class="pri" data-act="save">Speichern</button></div>`;pTot()}
 function nachItems(){return pending.items.filter(i=>i.sel).map(i=>{const f=+i.f||1,sc=v=>v==null?null:Math.round(v*f);return clean({name:i.name,menge:(f===1?'':'×'+String(f).replace('.',',')+' ')+(i.menge||''),kcal:sc(+i.kcal||0),eiweiss:sc(+i.eiweiss||0),kh:sc(i.kh),fett:sc(i.fett),ballast:sc(i.ballast),ampel:i.ampel})}).filter(i=>i.name)}
 async function allDays(){return S.days}
-async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='Erstelle Backup …';
-  try{const days=await allDays(),data=JSON.stringify({app:'mein-teller',version:1,exported:new Date().toISOString(),profile:S.profile,menu:S.menu,days},null,1),fn='mein-teller-backup-'+today()+'.json';
-    if(!(await deliverFile(fn,data,'application/json')))throw{message:'Backup abgebrochen'};S.profile.lastBackup=today();saveProfile();fillBackup();toast(`Backup gespeichert: ${Object.keys(days).length} Tage`)}
-  catch(e){toast((e&&e.message)||'Backup abgebrochen')}finally{b.disabled=false;b.textContent='Backup erstellen'}}
-async function restore(file){try{const j=JSON.parse(await file.text());if(!j||j.app!=='mein-teller'||typeof j.days!=='object')throw{message:'Das ist keine Mein-Teller-Backup-Datei.'};
+/* ---------- Backup-Verschlüsselung: AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort. Das Passwort wird nie gespeichert. ---------- */
+const B64={enc(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)},dec(t){const r=atob(t),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}};
+const KDF_ITER=600000;
+async function bkKey(pw,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encryptBackup(json,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await bkKey(pw,salt,KDF_ITER),new TextEncoder().encode(json)));
+  return JSON.stringify({app:'mein-teller',kind:'encrypted',v:1,kdf:{name:'PBKDF2',hash:'SHA-256',iterations:KDF_ITER,salt:B64.enc(salt)},cipher:'AES-256-GCM',iv:B64.enc(iv),data:B64.enc(ct)})}
+async function decryptBackup(d,pw){const it=Number(d.kdf&&d.kdf.iterations);if(!(it>=10000&&it<=5000000))throw new Error('kdf');
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:B64.dec(d.iv)},await bkKey(pw,B64.dec(d.kdf.salt),it),B64.dec(d.data));return JSON.parse(new TextDecoder().decode(pt))}
+/* Kleines Fenster für Passwort & Bestätigungen (eigener Dialog statt prompt/confirm) */
+function dlg(html,bind){const o=$('#plaus');o.innerHTML=`<div class="pbox" role="dialog" aria-modal="true">${html}</div>`;o.hidden=false;const close=()=>{o.hidden=true;o.innerHTML='';document.removeEventListener('keydown',kd,true)};
+  const kd=e=>{if(e.key==='Escape'){e.preventDefault();close()}};document.addEventListener('keydown',kd,true);o.onclick=e=>{if(e.target===o||e.target.closest('[data-dx]'))close()};bind(o.firstElementChild,close);const f=o.querySelector('input');if(f)f.focus()}
+const pwIn=(id,l,ac)=>`<label class="dl">${l}<input type="password" id="${id}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`;
+function backupData(){return JSON.stringify({app:'mein-teller',version:1,appVersion:APP_VERSION,exported:new Date().toISOString(),profile:S.profile,menu:S.menu,foods:foodsDoc(),days:S.days})}
+async function backupDone(n){S.profile.lastBackup=today();saveProfile();fillBackup();renderBk();toast(`Backup gespeichert: ${n} Tage. In „Dateien“ oder iCloud Drive ablegen.`)}
+async function backup(){const n=Object.keys(S.days).length,json=backupData(),stamp=today();
+  if(SET.backupEncrypt===false){if(await deliverFile('teller-backup-'+stamp+'.json',json,'application/json'))backupDone(n);return}
+  dlg(`<h2 style="font-size:18px">Backup verschlüsseln</h2><form id="bkF" class="dform" novalidate>${pwIn('bk1','Passwort (mindestens 8 Zeichen)','new-password')}${pwIn('bk2','Passwort wiederholen','new-password')}
+   <p class="note" style="margin:0">Ohne dieses Passwort lässt sich das Backup nicht mehr öffnen. Die App speichert es nicht – am besten im iPhone-Passwortspeicher ablegen.</p><p class="note" id="bkE" role="alert" hidden></p>
+   <div class="row"><button type="button" class="ghost" data-dx>Abbrechen</button><button class="pri" type="submit">Verschlüsseln</button></div></form>`,(box,close)=>{
+    const f=box.querySelector('#bkF'),say=t=>{const e=box.querySelector('#bkE');e.hidden=false;e.textContent=t};
+    f.addEventListener('submit',async ev=>{ev.preventDefault();const a=box.querySelector('#bk1').value,b=box.querySelector('#bk2').value;if(a.length<8)return say('Bitte mindestens 8 Zeichen.');if(a!==b)return say('Die beiden Passwörter sind nicht gleich.');
+      say('Verschlüssele …');f.querySelector('[type=submit]').disabled=true;let enc;try{enc=await encryptBackup(json,a)}catch(e){f.querySelector('[type=submit]').disabled=false;return say('Verschlüsseln ist auf diesem Gerät nicht möglich.')}
+      /* eigener Tipp zum Sichern: das Teilen-Menü braucht eine frische Eingabe */
+      f.innerHTML=`<p class="note" style="margin:0">Backup ist verschlüsselt (${Math.max(1,Math.round(enc.length/1024))} KB).</p><div class="row"><button type="button" class="pri" id="bkSave">Verschlüsseltes Backup sichern</button></div>`;
+      box.querySelector('#bkSave').onclick=async()=>{if(await deliverFile('teller-backup-'+stamp+'-verschluesselt.json',enc,'application/json')){close();backupDone(n)}}})})}
+function askUnlock(name){return new Promise(res=>{let done=false;dlg(`<h2 style="font-size:18px">Backup entsperren</h2><form id="buF" class="dform" novalidate><p class="note" style="margin:0">${esc(name)} ist verschlüsselt.</p>${pwIn('bu1','Passwort','current-password')}<p class="note" id="buE" role="alert" hidden></p>
+   <div class="row"><button type="button" class="ghost" data-dx>Abbrechen</button><button class="pri" type="submit">Entsperren</button></div></form>`,(box,close)=>{const o=$('#plaus'),oc=o.onclick;o.onclick=e=>{oc(e);if(o.hidden&&!done){done=true;res(null)}};
+    box.querySelector('#buF').addEventListener('submit',ev=>{ev.preventDefault();done=true;const v=box.querySelector('#bu1').value;close();res(v)})})})}
+async function restore(file){try{let j=JSON.parse(await file.text());
+    if(j&&j.kind==='encrypted'){for(;;){const pw=await askUnlock(file.name);if(pw===null)return;try{j=await decryptBackup(j,pw);break}catch(e){toast('Passwort falsch – nochmal versuchen')}}}
+    if(!j||j.app!=='mein-teller'||typeof j.days!=='object')throw{message:'Das ist keine Teller-Backup-Datei.'};
+    if(j.foods&&!Object.keys(S.foods.mine).length){S.foods=normFoods(j.foods);persist('foods',foodsDoc())}
     let n=0;for(const [k,v] of Object.entries(j.days)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||!Array.isArray(v.meals))continue;const L=S.days[k];if(!L||!(L.meals||[]).length&&!L.weight||(v.u||0)>(L.u||0)){S.days[k]=cleanDay(v,k);persist('day-'+k,S.days[k]);n++}}
     if(j.profile&&!(S.profile.weight&&S.profile.height)){S.profile={...DEF,...j.profile};saveProfile();fillProfile()}
     if(j.menu&&!S.menu){S.menu=j.menu;persist('menu',S.menu)}
@@ -604,11 +640,36 @@ function plFind(){const out=[],ok=new Set(plOk()),W=[];for(let i=0;i<60;i++){con
 function renderPlCheck(){const el=$('#plCheck'),L=plFind();if(!L.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
   el.innerHTML=`<h2>Unplausible Werte gefunden</h2><p class="note" style="margin:0">Diese Einträge verfälschen Auswertung und Ziele. Bitte korrigieren – oder bestätigen, wenn sie stimmen.</p><ul>${L.map(x=>`<li>${esc(x.t)} <button class="ghost sm" data-plgo="${esc(x.prof?'p':x.k)}">Korrigieren</button> <button class="ghost sm" data-plok="${esc(x.id)}">Stimmt</button></li>`).join('')}</ul>`}
 
+/* ---------- Update & Sicherheit (wie Mike) ---------- */
+let lastCheck=0,updateReady=null;
+async function checkUpdate(force){if(!force&&(Date.now()-lastCheck<10*60*1000||location.protocol!=='https:'))return false;lastCheck=Date.now();
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).version;if(v&&v!==APP_VERSION){updateReady=v;renderBanners();return true}}catch(e){}return false}
+function bkDays(){const l=S.profile.lastBackup;return l?Math.round((new Date(today()+'T12:00:00')-new Date(l+'T12:00:00'))/864e5):null}
+function renderBanners(){const el=$('#banners'),h=[];
+  if(updateReady)h.push(`<div class="banner"><span>Neue Version ${esc(updateReady)} ist da.</span><button class="pri" id="updGo">Neu laden</button></div>`);
+  const n=Object.values(S.days).filter(d=>(d.meals||[]).length).length,d=bkDays();
+  if(n>=5&&(d===null||d>=7)&&S.bkSnooze!==today())h.push(`<div class="banner warn"><span>${d===null?'Es gibt noch kein Backup.':'Letztes Backup vor '+d+' Tagen.'} Deine Daten liegen nur auf diesem iPhone.</span><button class="pri" id="bkNow">Backup</button><button class="ghost sm" id="bkLater" aria-label="Heute nicht mehr erinnern">Später</button></div>`);
+  el.innerHTML=h.join('');el.hidden=!h.length}
+const renderBk=renderBanners;
+function fillData(){$('#verLine').textContent='Teller Version '+APP_VERSION;const sn=(S.snaps||[])[0],b=$('#snapBox');
+  b.innerHTML=sn?`<p class="note" style="margin:0 0 8px">Vor dem letzten Update (${esc(fmtD(String(sn.at).slice(0,10)))}) wurde dein Stand automatisch gesichert.</p><button class="ghost" id="snapGo">Stand vor dem Update wiederherstellen</button>`:''}
+async function restoreSnap(){const sn=((await kvGet('snapshots'))||[])[0];if(!sn)return;
+  dlg(`<h2 style="font-size:18px">Stand wiederherstellen?</h2><p style="margin:8px 0">Alle Einträge werden auf den Stand vom ${esc(fmtD(String(sn.at).slice(0,10)))} zurückgesetzt. Was du seitdem eingetragen hast, geht verloren.</p><div class="row"><button class="ghost" data-dx>Abbrechen</button><button class="pri" id="snYes">Wiederherstellen</button></div>`,(box,close)=>{
+    box.querySelector('#snYes').onclick=async()=>{const o=await kvAll();for(const k in o)if(!META.includes(k))await kvSet(k,undefined);for(const k in sn.data)await kvSet(k,sn.data[k]);close();location.reload()}})}
+function wipeAll(){dlg(`<h2 style="font-size:18px">Wirklich alles löschen?</h2><p style="margin:8px 0">Alle Einträge, Profil, Speiseplan und der API-Key werden von diesem iPhone gelöscht. Das lässt sich nicht rückgängig machen – mach vorher ein Backup.</p><div class="row"><button class="ghost" data-dx>Abbrechen</button><button class="pri" id="wpYes" style="background:var(--rot);border-color:var(--rot)">Alles löschen</button></div>`,(box,close)=>{
+    box.querySelector('#wpYes').onclick=async()=>{const d=await idb();await new Promise(r=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').clear();t.oncomplete=t.onerror=r});try{localStorage.removeItem('mein-teller-ok')}catch(e){}close();location.reload()}})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+document.addEventListener('click',async e=>{const t=e.target.closest('#updGo,#bkNow,#bkLater,#snapGo,#updCheck,#wipeGo');if(!t)return;
+  if(t.id==='updGo')location.reload();else if(t.id==='bkNow')backup();else if(t.id==='bkLater'){S.bkSnooze=today();renderBanners()}else if(t.id==='snapGo')restoreSnap();else if(t.id==='wipeGo')wipeAll();
+  else if(t.id==='updCheck'){t.disabled=true;const u=await checkUpdate(true);t.disabled=false;toast(u?'Neue Version gefunden – oben „Neu laden“ tippen':'Du hast die neueste Version ('+APP_VERSION+')')}});
+$('#bkEnc').addEventListener('change',e=>{SET.backupEncrypt=e.target.checked;saveSET()});
+(()=>{try{const seen=localStorage.getItem('teller-version');if(seen&&seen!==APP_VERSION)setTimeout(()=>toast('Aktualisiert auf Version '+APP_VERSION),800);localStorage.setItem('teller-version',APP_VERSION)}catch(e){}})();
+
 /* ---------- allgemein ---------- */
 let dynQ=false;function scheduleDyn(){if(dynQ)return;dynQ=true;requestAnimationFrame(()=>{dynQ=false;renderDyn()});setTimeout(()=>{if(dynQ){dynQ=false;renderDyn()}},300)}
-function renderDyn(){{const p=S.profile;$('#setupHint').hidden=!!(p.weight&&p.height&&p.age)}for(const f of [renderHeader,renderNutri,renderIdeas,renderKToday,renderMeals,fillDay,renderPlCheck])safe(f);if(tab==='auswertung')safe(renderStats);if(tab==='training')safe(renderHist)}
+function renderDyn(){{const p=S.profile;$('#setupHint').hidden=!!(p.weight&&p.height&&p.age)}for(const f of [renderHeader,renderNutri,renderIdeas,renderKToday,renderMeals,fillDay,renderPlCheck,renderBanners])safe(f);if(tab==='auswertung')safe(renderStats);if(tab==='training')safe(renderHist)}
 function show(t){tab=t;for(const b of $$('nav.tabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===t));for(const s of $$('main>section'))s.hidden=s.id!=='t-'+t;
-  if(t==='auswertung')renderStats();if(t==='training'){renderHist();figStart()}if(t==='essen')renderFoods();if(t==='kantine')renderMenu();if(t==='profil')fillProfile()}
+  if(t==='auswertung')renderStats();if(t==='training'){renderHist();figStart()}if(t==='essen')renderFoods();if(t==='kantine')renderMenu();if(t==='profil'){fillProfile();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false}}
 
 $('#plCheck').addEventListener('click',e=>{const ok=e.target.closest('[data-plok]');if(ok){const a=plOk();a.push(ok.dataset.plok);try{localStorage.setItem('mein-teller-ok',JSON.stringify(a.slice(-200)))}catch(x){}renderPlCheck();return}
   const g=e.target.closest('[data-plgo]');if(!g)return;if(g.dataset.plgo==='p'){show('profil');refocus($('#pf-weight'));return}date=g.dataset.plgo;renderDyn();const el=$('#dWeight'),dt=el.closest('details');if(dt)dt.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});refocus(el)});
@@ -671,7 +732,7 @@ document.addEventListener('visibilitychange',figStart);
 renderSlots();renderPrograms();fillProfile();updateAI();renderDyn();setSync('Lade …');
 $('#ai-save').onclick=saveAI;$('#ai-del').onclick=delAI;$('#ai-key').addEventListener('focus',e=>{if(e.target.value.startsWith('••'))e.target.value=''});
 (async()=>{try{await loadAll()}catch(e){toast('Gespeicherte Daten konnten nicht geladen werden.')}
-  sample=mkSample();canImg=!!sample;fillProfile();fillAI();updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);
+  sample=mkSample();canImg=!!sample;fillProfile();fillAI();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false;setTimeout(()=>checkUpdate(),3000);updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);
   if((S.foods.bf||0)<2)backfillFoods();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();

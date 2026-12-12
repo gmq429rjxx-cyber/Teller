@@ -202,3 +202,6 @@ details.sub>.ct{padding:4px 10px 10px;overflow-x:auto}.ct .sug{margin-top:0;bord
 header.top{padding-top:calc(18px + env(safe-area-inset-top));padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+#banners{margin-bottom:16px;display:grid;gap:10px}#banners[hidden]{display:none}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:12px 14px;font-weight:600}.banner span{flex:1 1 180px}.banner.warn{border-color:var(--gelb)}
+.dform{display:grid;gap:12px;margin-top:10px}.dl{display:grid;gap:4px;font-size:13px;color:var(--mute)}.dform .row{justify-content:flex-end}

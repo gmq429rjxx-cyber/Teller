@@ -7,3 +7,5 @@ Ess-, Gewichts- und Trainingstracker als Web-App fürs iPhone (zum Home-Bildschi
 - Kein Server, keine fremden Skripte. Veröffentlichung über GitHub Pages.
 
 Bei jedem Release `CACHE` in `sw.js` und `version.json` gemeinsam erhöhen.
+
+Tests: `node tests/run.cjs` (Playwright, `BROWSER=chromium` oder `webkit`). GitHub veröffentlicht nur, wenn alle Tests in beiden Browsern grün sind.

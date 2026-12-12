@@ -37,6 +37,7 @@
 </div></header>
 
 <main class="wrap">
+<div id="banners" hidden></div>
 <section id="t-heute">
   <div class="card" id="plCheck" hidden></div>
   <div class="card" id="setupHint" hidden><h2>Willkommen bei Mein Teller</h2><p style="margin:0 0 12px">Trag zuerst unter <b>Profil</b> Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
@@ -180,9 +181,14 @@
     <p class="note" id="syncLong" style="margin:0 0 10px"></p>
     <p class="note" id="bkInfo" style="margin:0 0 10px;font-weight:700"></p>
     <div class="row" style="margin-top:0"><button class="pri" id="bkBtn">Backup erstellen</button><label class="photo">Wiederherstellen<input type="file" id="bkFile" accept=".json,application/json"></label></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="bkEnc" checked>Backup mit Passwort verschlüsseln</label>
     <p class="note">Das Backup enthält alle Einträge, Profil und Speiseplan als Datei. Speicher es in der Dateien-App oder in iCloud Drive – einmal im Monat reicht. Ohne Backup sind die Daten weg, wenn die App gelöscht wird. Beim Wiederherstellen werden nur fehlende oder ältere Tage ersetzt.</p>
     <button class="ghost" id="exportBtn" style="margin-top:8px">Alle Daten kopieren (JSON)</button>
+    <div id="snapBox" style="margin-top:14px"></div>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="wipeGo" style="color:var(--rot);border-color:var(--rot)">Alle Daten löschen</button></div>
   </div>
+  <p class="note" id="verLine" style="text-align:center"></p>
+  <div class="row" style="justify-content:center;margin-top:4px"><button class="ghost sm" id="updCheck">Nach Update suchen</button></div>
 </section>
 </main>
 <div id="plaus" hidden></div>

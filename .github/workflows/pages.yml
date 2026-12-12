@@ -1,4 +1,4 @@
-name: Prüfen und Veröffentlichen
+name: Tests und Veröffentlichung
 on:
   push:
     branches: [main]
@@ -9,16 +9,27 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node --check app.js && node --check sw.js && node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+      - run: node --check app.js && node --check sw.js
+      - run: npm i --no-save playwright@1.48.2
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/run.cjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+  # Veröffentlicht wird nur, wenn alle Tests in beiden Browsern grün sind
   deploy:
-    needs: check
+    needs: e2e
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -28,7 +39,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+      - run: mkdir _site && rsync -a --exclude .git --exclude .github --exclude tests --exclude _site ./ _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

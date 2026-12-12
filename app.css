@@ -305,3 +305,5 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 }
 :root:not([data-look=gruen]) .chips input:checked+span{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
 .mact{display:grid;grid-template-columns:36px 36px;align-content:start}
+.dl2{font-size:13px;color:var(--mute);display:grid;gap:4px}.hm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:4px;align-items:center}.hm span{font-size:13px}
+#dayCard.miss{border:2px solid var(--gelb)}#dayCard .fs{color:var(--ink)}#dayCard.miss .fs{color:var(--gelb);font-weight:700}

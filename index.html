@@ -38,6 +38,19 @@
   <div class="card" id="setupHint" hidden><h2>Willkommen bei Teller</h2><p style="margin:0 0 12px">Trag zuerst im <b>Profil</b> (Zahnrad oben rechts) Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
   <div class="card" id="weekCard" hidden></div>
   <p class="tip" id="focusLine" hidden></p>
+  <details class="card fold" id="dayCard">
+    <summary><h2>Tageswerte</h2><span class="fs" id="dSum"></span></summary>
+    <div class="grid4">
+      <label>Gewicht kg<input id="dWeight" inputmode="decimal" placeholder="–"></label>
+      <div class="dl2">Schlafdauer<span class="hm"><input id="dSleepH" inputmode="numeric" placeholder="h" aria-label="Schlaf Stunden"><span>h</span><input id="dSleepM" inputmode="numeric" placeholder="min" aria-label="Schlaf Minuten"><span>min</span></span></div>
+      <label>Schlafqualität 0–100<input id="dSleepS" inputmode="numeric" placeholder="–"></label>
+      <label>Stress 0–100<input id="dStress" inputmode="numeric" placeholder="–"></label>
+      <label>Schritte<input id="dSteps" inputmode="numeric" placeholder="–"></label>
+      <label>Etagen<input id="dFloors" inputmode="numeric" placeholder="–"></label>
+      <label>Energie<select id="dEnergy"><option value="">–</option><option value="1">1 müde</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 fit</option></select></label>
+    </div>
+    <p class="note">Werte aus deiner Uhr-App (z. B. COROS) übernehmen – am besten morgens.</p>
+  </details>
   <div class="card" id="kToday" hidden></div>
   <div class="card">
     <h2>Mahlzeit eintragen</h2>
@@ -62,17 +75,6 @@
     <div class="wbar"><i id="wFill"></i></div>
     <p class="note" id="wNote"></p>
   </div>
-  <details class="card fold">
-    <summary><h2>Tageswerte</h2><span class="fs" id="dSum"></span></summary>
-    <div class="grid4">
-      <label>Schritte<input id="dSteps" inputmode="numeric" placeholder="–"></label>
-      <label>Etagen<input id="dFloors" inputmode="numeric" placeholder="–"></label>
-      <label>Gewicht kg<input id="dWeight" inputmode="decimal" placeholder="–"></label>
-      <label>Schlaf Stunden<input id="dSleep" inputmode="decimal" placeholder="–"></label>
-      <label>Schlafqualität<select id="dSleepQ"><option value="">–</option><option value="1">1 schlecht</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 super</option></select></label>
-      <label>Energie<select id="dEnergy"><option value="">–</option><option value="1">1 müde</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 fit</option></select></label>
-    </div>
-  </details>
   <details class="card fold ideas">
     <summary><h2>Jausen-Ideen</h2><span class="fs" id="ideasSum"></span></summary>
     <p class="note" style="margin:0 0 10px">Vorschläge für 9 Uhr und die Abendjause – passend zu dem, was du bisher isst, und zu deinen Zielen.</p>

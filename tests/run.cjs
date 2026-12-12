@@ -132,6 +132,14 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('auswertung'); await page.click('[data-week]'); await page.waitForTimeout(200); ok((await page.textContent('#plaus')).includes('Wochenabschluss'), 'Wochenabschluss fehlt');
     await page.click('#wkOk');
   });
+  await test('Tageswerte: Gewicht, Schlaf h/min, Qualität und Stress', async () => {
+    await fresh(); ok(await page.evaluate(() => document.querySelector('#dayCard').open), 'Tageswerte nicht offen, obwohl leer');
+    ok((await page.textContent('#dSum')).includes('offen: Gewicht'), 'offene Punkte fehlen');
+    for (const [id, v] of [['#dWeight','89,4'],['#dSleepH','7'],['#dSleepM','25'],['#dSleepS','82'],['#dStress','31']]) { await page.fill(id, v); await page.press(id, 'Tab'); await page.waitForTimeout(150); }
+    await page.reload(); await page.waitForTimeout(800); const sum = await page.textContent('#dSum');
+    ok(sum.includes('89,4 kg') && sum.includes('7 h 25 min') && sum.includes('Schlaf 82') && sum.includes('Stress 31'), 'Werte nicht gespeichert: ' + sum);
+    ok(!(await page.evaluate(() => document.querySelector('#dayCard').open)), 'Karte bleibt offen, obwohl alles da ist');
+  });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');
   });

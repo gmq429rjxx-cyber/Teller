@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-1';
+const APP_VERSION='2026.12.13-2';
 const SLOTS=[['arbeit','9 Uhr Arbeit'],['mittag','Mittag'],['jause','Abendjause'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -128,7 +128,7 @@ const chains={},tmr={};
 function persist(key,data){if(!data)return;const body=JSON.parse(JSON.stringify(data));
   chains[key]=(chains[key]||Promise.resolve()).then(()=>kvSet(key,body)).catch(e=>toast('Speichern fehlgeschlagen – Speicher am iPhone voll? Bitte Backup machen.'))}
 const cleanDay=(d,k)=>{const o={...d,date:k};delete o.tage;delete o.woche;delete o.portion;return o};
-function saveDay(d){if(S.days[d])S.days[d]=cleanDay(S.days[d],d),S.days[d].u=Date.now();saveLocal();clearTimeout(tmr[d]);tmr[d]=setTimeout(()=>{tmr[d]=null;persist('day-'+d,S.days[d])},250)}
+function saveDay(d){if(S.days[d])S.days[d]=cleanDay(S.days[d],d),S.days[d].u=Date.now();saveLocal();persist('day-'+d,S.days[d])}
 function flush(){for(const k in tmr)if(tmr[k]){clearTimeout(tmr[k]);tmr[k]=null;persist('day-'+k,S.days[k])}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function saveProfile(){persist('profile',S.profile)}
@@ -183,7 +183,13 @@ function renderMeals(){const d=day(date),dt=dayTot(d);$('#mealsSum').textContent
 const WG=2000;
 function renderWater(){const ml=+day(date).water||0,pc=Math.min(100,ml/WG*100);$('#wTxt').textContent=(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')+' / 2,0 l';$('#wFill').style.width=pc.toFixed(1)+'%';
   const h=new Date().getHours(),soll=date===today()?Math.max(0,Math.min(WG,(h-7)/10*WG)):WG;$('#wNote').textContent=ml>=WG?'Tagesziel erreicht.':date===today()&&ml<soll-250?`Laut Uhrzeit wären jetzt ca. ${(Math.round(soll/250)*0.25).toFixed(2).replace('.',',')} l gut – noch ${Math.ceil((soll-ml)/250)} Glas.`:`Noch ${Math.ceil((WG-ml)/250)} Glas bis 2 l.`}
-function fillDay(){renderWater();const d=day(date);{const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(d.steps)a.push(fmt(d.steps)+' Schritte');if(d.sleepH)a.push(String(d.sleepH).replace('.',',')+' h Schlaf');$('#dSum').textContent=a.length?a.join(' · '):'noch offen'}for(const [id,f] of [['dSteps','steps'],['dFloors','floors'],['dWeight','weight'],['dSleep','sleepH'],['dSleepQ','sleepQ'],['dEnergy','energy']]){const el=$('#'+id);if(document.activeElement!==el)el.value=d[f]??''}}
+const hm=v=>{const t=Math.round(v*60);return Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':'')};
+const DF=[['dSteps','steps'],['dFloors','floors'],['dWeight','weight'],['dSleepS','sleepS'],['dStress','stress'],['dEnergy','energy']];let dayOpenFor=null;
+function fillDay(){renderWater();const d=day(date),miss=[];if(!d.weight)miss.push('Gewicht');if(!d.sleepH)miss.push('Schlaf');if(d.sleepS==null)miss.push('Schlafqualität');if(d.stress==null)miss.push('Stress');
+  const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(d.sleepH)a.push(hm(d.sleepH));if(d.sleepS!=null)a.push('Schlaf '+d.sleepS);if(d.stress!=null)a.push('Stress '+d.stress);if(d.steps)a.push(fmt(d.steps)+' Schritte');
+  $('#dSum').textContent=miss.length?'offen: '+miss.join(' · '):a.join(' · ');$('#dayCard').classList.toggle('miss',miss.length>0);if(dayOpenFor!==date){$('#dayCard').open=miss.length>0;dayOpenFor=date}
+  for(const [id,f] of DF){const el=$('#'+id);if(document.activeElement!==el)el.value=d[f]==null?'':String(d[f]).replace('.',',')}
+  const sh=$('#dSleepH'),sm=$('#dSleepM');if(document.activeElement!==sh&&document.activeElement!==sm){const t=d.sleepH?Math.round(d.sleepH*60):null;sh.value=t==null?'':Math.floor(t/60);sm.value=t==null?'':t%60}}
 function clean(i){return{name:String(i.name||'').trim().slice(0,80),menge:String(i.menge||'').slice(0,40),kcal:Math.max(0,Math.min(5000,Math.round(num(i.kcal)||0))),eiweiss:Math.max(0,Math.min(300,Math.round(num(i.eiweiss)||0))),kh:nn(i.kh,500),fett:nn(i.fett,300),ballast:nn(i.ballast,100),ampel:amp(i.ampel)}}
 function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.innerHTML='';return}if(pending.nach){renderNach();return}el.hidden=false;
   el.innerHTML=`<h3><span>${pending.editId?'Mahlzeit bearbeiten':'Prüfen &amp; speichern'}</span><span class="num" id="pTot"></span></h3>
@@ -247,6 +253,7 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
   for(const x of L){for(const k in sum)sum[k]+=x.r[k];for(const s in x.r.slot)slot[s]=(slot[s]||0)+x.r.slot[s]}
   const all=sum.gruen+sum.gelb+sum.rot,redP=all?Math.round(sum.rot/all*100):0;
   const sl=days.filter(d=>num(d.sleepH)),sleep=sl.length?sl.reduce((a,d)=>a+num(d.sleepH),0)/sl.length:null;
+  const avgOf=f=>{const q=days.filter(d=>num(d[f])!==null&&d[f]!=='');return q.length?q.reduce((a,d)=>a+num(d[f]),0)/q.length:null},sScore=avgOf('sleepS'),stress=avgOf('stress');
   const en=days.filter(d=>num(d.energy)),energy=en.length?en.reduce((a,d)=>a+num(d.energy),0)/en.length:null;
   const wo=days.reduce((a,d)=>a+((d.workouts||[]).length),0),wmin=days.reduce((a,d)=>a+(d.workouts||[]).reduce((b,w)=>b+(+w.min||0),0),0);
   const reds={};for(const x of L)for(const m of x.d.meals)for(const it of m.items)if(amp(it.ampel)==='rot'){const k=it.name.trim().toLowerCase();reds[k]=reds[k]||{name:it.name,kcal:0,n:0};reds[k].kcal+=+it.kcal||0;reds[k].n++}
@@ -264,7 +271,9 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
     if(a('jause')>avg*.4)ins.push(['warn',`Die Abendjause ist mit Ø ${fmt(a('jause'))} kcal deine größte Mahlzeit. Weniger Brot, mehr Gemüse und Topfen.`]);
     if(a('drink')>150)ins.push(['bad',`Getränke bringen Ø ${fmt(a('drink'))} kcal am Tag. Auf Wasser, Tee oder Zero umstellen.`]);
     if(a('snack')>300)ins.push(['warn',`Snacks Ø ${fmt(a('snack'))} kcal. Obst oder Joghurt statt Süßem und Chips.`]);}
-  if(sleep!==null)ins.push(sleep<7?['warn',`Schlaf Ø ${sleep.toFixed(1).replace('.',',')} h. Unter 7 h steigt der Hunger am nächsten Tag messbar.`]:['good',`Schlaf Ø ${sleep.toFixed(1).replace('.',',')} h – passt.`]);
+  if(sleep!==null)ins.push(sleep<7?['warn',`Schlaf Ø ${hm(sleep)}. Unter 7 h steigt der Hunger am nächsten Tag messbar.`]:['good',`Schlaf Ø ${hm(sleep)} – passt.`]);
+  if(sScore!==null&&sScore<70)ins.push(['warn',`Schlafqualität Ø ${fmt(sScore)}/100. Später Bildschirm und spätes Essen drücken den Wert – 2–3 h vor dem Schlafen fertig essen.`]);
+  if(stress!==null)ins.push(stress>50?['warn',`Stress Ø ${fmt(stress)}/100 – eher hoch. Hoher Stress macht Heißhunger wahrscheinlicher; ein Spaziergang nach dem Essen hilft.`]:['good',`Stress Ø ${fmt(stress)}/100 – im ruhigen Bereich.`]);
   const wt=days.filter(d=>+d.water),water=wt.length?wt.reduce((a,d)=>a+(+d.water),0)/wt.length:null;
   if(water!==null)ins.push(water<1800?['warn',`Ø ${(water/1000).toFixed(1).replace('.',',')} l Wasser. Ziel 2 l – Durst wird oft als Hunger und Müdigkeit gespürt.`]:['good',`Ø ${(water/1000).toFixed(1).replace('.',',')} l Wasser – passt.`]);
   const stp=days.filter(d=>num(d.steps)),steps=stp.length?stp.reduce((a,d)=>a+num(d.steps),0)/stp.length:null;
@@ -280,7 +289,9 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
    <div class="kpi"><b class="num">${LM.length?fmt(khA)+' g':'–'}</b><span>Ø Kohlenhydrate (Ziel ${fmt(khGoal())} g)</span></div>
    <div class="kpi"><b class="num">${LM.length?fmt(fA)+' g':'–'}</b><span>Ø Fett (Ziel ${fmt(fGoal())} g)</span></div>
    <div class="kpi"><b class="num">${LM.length?fmt(bA)+' g':'–'}</b><span>Ø Ballaststoffe (Ziel 30 g)</span></div>
-   <div class="kpi"><b class="num">${sleep!==null?sleep.toFixed(1).replace('.',',')+' h':'–'}</b><span>Ø Schlaf</span></div>
+   <div class="kpi"><b class="num">${sleep!==null?hm(sleep):'–'}</b><span>Ø Schlaf</span></div>
+   <div class="kpi"><b class="num">${sScore!==null?fmt(sScore):'–'}</b><span>Ø Schlafqualität (0–100)</span></div>
+   <div class="kpi"><b class="num">${stress!==null?fmt(stress):'–'}</b><span>Ø Stress (0–100)</span></div>
    <div class="kpi"><b class="num">${water!==null?(water/1000).toFixed(1).replace('.',',')+' l':'–'}</b><span>Ø Wasser (Ziel 2 l)</span></div>
    <div class="kpi"><b class="num">${steps!==null?fmt(steps):'–'}</b><span>Ø Schritte (Ziel 8.000)</span></div>
    <div class="kpi"><b class="num">${energy!==null?energy.toFixed(1).replace('.',','):'–'}</b><span>Ø Energie (1–5)</span></div>
@@ -493,7 +504,7 @@ function renderCoach(){const c=S.profile.coach,el=$('#coach');$('#coachSum').tex
   ${arr(c.gut).length?`<h3>Läuft gut</h3><ul>${li(c.gut)}</ul>`:''}${arr(c.besser).length?`<h3>Besser machen</h3><ul>${li(c.besser)}</ul>`:''}${arr(c.meiden).length?`<h3>Weglassen oder ersetzen</h3><ul>${li(c.meiden)}</ul>`:''}`}
 async function coach(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');
   const data=[];for(let i=13;i>=0;i--){const d=S.days[addD(today(),-i)];if(!d)continue;const r=dayTot(d);if(!d.meals.length&&!d.sleepH&&!(d.workouts||[]).length)continue;
-    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schritte:d.steps,wasserMl:d.water,etagen:d.floors,schlafQualitaet:d.sleepQ,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:d.weight})}
+    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,etagen:d.floors,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:d.weight})}
   if(data.length<2)return toast('Erst ein paar Tage eintragen – dann lohnt sich das Feedback');
   const p=S.profile,btn=$('#coachBtn');btn.disabled=true;btn.textContent='Claude wertet aus …';
   try{const r=await ask(`Du bist ein direkter, praktischer Ernährungs- und Fitnesscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${p.age?`, ${p.age} Jahre`:''}${p.height?`, ${p.height} cm`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}. Ziel ${goal()} kcal pro Tag, Eiweiß ${pGoal()} g. Unzufrieden mit Gewicht, Müdigkeit und Schlaf.
@@ -588,7 +599,8 @@ function chkWeight(v,dt){if(!plW(v))return[`Gewicht ${kg1(v)} kg liegt außerhal
   const lim=r.gap<=7?3:5,df=v-r.w;return Math.abs(df)>lim?[`Gewicht ${kg1(v)} kg weicht ${df>0?'+':'−'}${kg1(Math.abs(df))} kg vom letzten Wert ab (${kg1(r.w)} kg ${r.lbl}). Mehr als ${lim} kg ${r.gap<=7?'in wenigen Tagen ':''}ist unwahrscheinlich – Tippfehler?`]:[]}
 function chkDay(f,v,dt){if(v===null)return[];if(v<0)return['Negative Werte sind nicht möglich.'];
   if(f==='weight')return chkWeight(v,dt);
-  if(f==='sleepH')return v>24?[`Schlaf ${kg1(v)} h – mehr als 24 h geht nicht.`]:v<3||v>12?[`Schlaf ${kg1(v)} h ist ungewöhnlich (üblich 3–12 h). Tippfehler?`]:[];
+  if(f==='sleepH')return v>24?[`Schlaf ${hm(v)} – mehr als 24 h geht nicht.`]:v<3||v>12?[`Schlaf ${hm(v)} ist ungewöhnlich (üblich 3–12 h). Tippfehler?`]:[];
+  if(f==='sleepS'||f==='stress')return v>100?[`${f==='stress'?'Stress':'Schlafqualität'} geht von 0 bis 100.`]:v%1?['Bitte als ganze Zahl eintragen.']:[];
   if(f==='steps')return v>40000?[`${fmt(v)} Schritte sind sehr viel (über 40.000 ≈ 30 km).`]:v%1?['Schritte bitte als ganze Zahl eintragen.']:[];
   if(f==='floors')return v>100?[`${fmt(v)} Etagen sind sehr viel.`]:[];
   return[]}
@@ -835,10 +847,15 @@ $('#pending').addEventListener('click',e=>{if(!pending)return;const rm=e.target.
 let wLock=0,wDown=null,wDownT=0;const wBlock=ms=>{wLock=Math.max(wLock,Date.now()+ms)};for(const ev of['pointerdown','touchstart','click'])$('#pending').addEventListener(ev,()=>wBlock(900),{capture:true,passive:true});if(window.visualViewport)visualViewport.addEventListener('resize',()=>wBlock(600));$('.water').addEventListener('pointerdown',e=>{wDown=e.target.closest('[data-w]');wDownT=Date.now()});$('.water').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;if(e.detail!==0&&(Date.now()<wLock||wDown!==b||Date.now()-wDownT>1500)){e.preventDefault();e.stopPropagation();return}wDown=null;const dt=date,cur=+day(dt).water||0,nw=cur+(+b.dataset.w);if(nw>5000&&cur<=5000&&!(await plausAsk([`Damit wären es ${(nw/1000).toFixed(2).replace('.',',')} l Wasser an einem Tag – stimmt das?`])))return;const d=day(dt);if(dt!==date)return;d.water=Math.max(0,Math.min(6000,(+d.water||0)+(+b.dataset.w)));saveDay(date);renderWater()});
 $('#meals').addEventListener('click',e=>{const fv=e.target.closest('[data-fav]');if(fv){toggleFav(fv.dataset.fav);return}const na=e.target.closest('[data-nach]');if(na){const m=day(date).meals.find(x=>x.id===na.dataset.nach);if(!m)return;pending={nach:true,date,slot:m.slot,text:'2. Portion',thumb:'',items:m.items.map(i=>({...JSON.parse(JSON.stringify(i)),sel:true,f:1})),tipp:''};renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'start'});return}const ed=e.target.closest('[data-edit]');if(ed){const m=day(date).meals.find(x=>x.id===ed.dataset.edit);if(!m)return;pending={editId:m.id,date,slot:m.slot,text:m.text||'',thumb:m.thumb||'',thumbs:mThumbs(m),items:JSON.parse(JSON.stringify(m.items)),tipp:m.tipp||'',abgleich:m.abgleich||''};renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'start'});return}const b=e.target.closest('[data-del]');if(!b)return;const d=day(date),i=d.meals.findIndex(m=>m.id===b.dataset.del);if(i<0)return;
   const [m]=d.meals.splice(i,1),dt=date;saveDay(dt);renderDyn();toast('Gelöscht',['Rückgängig',()=>{day(dt).meals.splice(i,0,m);saveDay(dt);renderDyn()}])});
-for(const [id,f] of [['dSteps','steps'],['dFloors','floors'],['dWeight','weight'],['dSleep','sleepH'],['dSleepQ','sleepQ'],['dEnergy','energy']])$('#'+id).addEventListener('change',async e=>{const el=e.target,dt=date,v=num(el.value),old=day(dt)[f];
+for(const [id,f] of DF)$('#'+id).addEventListener('change',async e=>{const el=e.target,dt=date,v=num(el.value),old=day(dt)[f];
   if(String(el.value).trim()&&v===null){toast('Bitte eine Zahl eintragen');return refocus(el,old)}
   const m=chkDay(f,v,dt);if(m.length&&!(await plausAsk(m)))return refocus(el,date===dt?old:undefined);
   const d=day(dt);d[f]=v;if(f==='weight'&&v&&dt===today()&&plW(v)){S.profile.weight=v;saveProfile()}saveDay(dt);if(date===dt){renderHeader();fillDay();renderPlCheck()}});
+async function sleepChange(e){const dt=date,H=$('#dSleepH'),M=$('#dSleepM'),hv=H.value.trim(),mv=M.value.trim(),old=day(dt).sleepH;
+  if(!hv&&!mv){const d=day(dt);d.sleepH=null;saveDay(dt);fillDay();return}
+  const h=num(hv||0),m=num(mv||0);if(h===null||m===null||h%1||m%1||m>59||h<0||m<0){toast('Schlaf als ganze Stunden und Minuten (0–59)');return refocus(e.target)}
+  const v=h+m/60,ms=chkDay('sleepH',v,dt);if(ms.length&&!(await plausAsk(ms)))return refocus(e.target);const d=day(dt);d.sleepH=Math.round(v*100)/100;saveDay(dt);if(date===dt)fillDay()}
+$('#dSleepH').addEventListener('change',sleepChange);$('#dSleepM').addEventListener('change',sleepChange);
 $('#t-auswertung .seg').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;range=+b.dataset.range;for(const x of $$('[data-range]'))x.setAttribute('aria-pressed',String(x===b));renderStats()});
 $('#coachBtn').onclick=coach;
 $('#exSave').onclick=async()=>{const m=nz($('#exMin').value,300);if(!m)return toast('Minuten eintragen');
@@ -878,7 +895,7 @@ document.addEventListener('visibilitychange',figStart);
 renderSlots();renderPrograms();fillProfile();updateAI();renderDyn();setSync('Lade …');
 $('#ai-save').onclick=saveAI;$('#ai-del').onclick=delAI;$('#ai-key').addEventListener('focus',e=>{if(e.target.value.startsWith('••'))e.target.value=''});
 (async()=>{try{await loadAll()}catch(e){toast('Gespeicherte Daten konnten nicht geladen werden.')}
-  sample=mkSample();canImg=!!sample;fillProfile();fillAI();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false;setTimeout(()=>checkUpdate(),3000);updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);
+  dayOpenFor=null;sample=mkSample();canImg=!!sample;fillProfile();fillAI();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false;setTimeout(()=>checkUpdate(),3000);updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);
   if((S.foods.bf||0)<2)backfillFoods();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();

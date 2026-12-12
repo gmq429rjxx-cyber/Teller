@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.12-3';
+const APP_VERSION='2026.12.12-4';
 const SLOTS=[['arbeit','9 Uhr Arbeit'],['mittag','Mittag'],['jause','Abendjause'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -664,6 +664,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('#updGo,#bk
   else if(t.id==='updCheck'){t.disabled=true;const u=await checkUpdate(true);t.disabled=false;toast(u?'Neue Version gefunden – oben „Neu laden“ tippen':'Du hast die neueste Version ('+APP_VERSION+')')}});
 $('#bkEnc').addEventListener('change',e=>{SET.backupEncrypt=e.target.checked;saveSET()});
 (()=>{try{const seen=localStorage.getItem('teller-version');if(seen&&seen!==APP_VERSION)setTimeout(()=>toast('Aktualisiert auf Version '+APP_VERSION),800);localStorage.setItem('teller-version',APP_VERSION)}catch(e){}})();
+
+/* ---------- Design: Graphit (Standard) oder Kräutergrün ---------- */
+const lookNow=()=>document.documentElement.getAttribute('data-look')==='gruen'?'gruen':'graphit';
+function fillLook(){for(const b of $$('#looks [data-look]'))b.setAttribute('aria-pressed',String(b.dataset.look===lookNow()))}
+function setLook(l){if(l==='gruen')document.documentElement.setAttribute('data-look','gruen');else document.documentElement.removeAttribute('data-look');try{localStorage.setItem('teller-look',l)}catch(e){}
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;for(const m of $$('meta[name=theme-color]'))m.setAttribute('content',l==='gruen'?(m.media.includes('dark')?'#14261e':'#1d5c47'):(m.media.includes('dark')?'#0C0C0E':'#F3F3F5'));
+  fillLook();renderHeader()}
+$('#looks').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(b)setLook(b.dataset.look)});
+if(lookNow()==='gruen')setLook('gruen');fillLook();
 
 /* ---------- allgemein ---------- */
 let dynQ=false;function scheduleDyn(){if(dynQ)return;dynQ=true;requestAnimationFrame(()=>{dynQ=false;renderDyn()});setTimeout(()=>{if(dynQ){dynQ=false;renderDyn()}},300)}

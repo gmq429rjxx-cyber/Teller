@@ -206,47 +206,68 @@ main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:12px 14px;font-weight:600}.banner span{flex:1 1 180px}.banner.warn{border-color:var(--gelb)}
 .dform{display:grid;gap:12px;margin-top:10px}.dl{display:grid;gap:4px;font-size:13px;color:var(--mute)}.dform .row{justify-content:flex-end}
 
-/* ========== Graphit – Gestaltung wie Mike ========== */
-:root{--bg:light-dark(#F3F3F5,#0C0C0E);--card:light-dark(#FFFFFF,#17171A);--surface-2:light-dark(#EAEAEE,#232327);--ink:light-dark(#1A1A1E,#ECECF0);--mute:light-dark(#5C5C67,#B3B3BC);--line:light-dark(#DDDDE3,#2D2D33);
---pri:light-dark(#1A1A1E,#F2F2F5);--pri-ink:light-dark(#FFFFFF,#121215);--head:light-dark(#1A1A1E,#232327);--head-ink:#F2F2F5;
---gruen:light-dark(#1F7A4D,#5FC48C);--gelb:light-dark(#B98507,#E3AA4A);--rot:light-dark(#B4371A,#F07B57);--sav:light-dark(#5B45B0,#A592F0);
---soft:light-dark(#E6E6EB,#2B2B31);--shadow:0 1px 2px rgba(16,16,24,.05),0 10px 30px rgba(16,16,24,.07);
---f-display:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
-body{font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid var(--pri)}
-.wrap{max-width:560px}
-h1,h2,h3,.plate .c b,#kcalRest,.kpi b,#timer .big,#timer .exn{font-family:var(--f-display);letter-spacing:-.01em}
-/* Kopf: ruhig auf Grundton statt grünem Band */
-header.top{background:var(--bg);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
-.brand{min-height:44px}.brand h1{font-size:22px;font-weight:700}.sync{font-size:12px;font-weight:500;color:var(--mute);opacity:1}
-.datenav{margin-top:6px}.datenav button{background:var(--card);border:1px solid var(--line);color:var(--ink);width:40px;height:40px;border-radius:var(--r-sm,10px)}
-.datenav strong{font-family:var(--f-display);font-size:20px;font-weight:700}
-.sum{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0 0;box-shadow:var(--shadow)}
-.plate svg{filter:none}.plate .c span{color:var(--mute);opacity:1}
-#kcalRest{font-size:24px}#kcalRest.over{color:var(--rot)}#protLine{color:var(--mute)}
-main{padding:16px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-/* Karten, Knöpfe, Felder */
-.card{border-radius:14px;padding:16px}.card h2{font-size:19px;font-weight:700}
-.pri,.ghost{border-radius:14px;font-weight:600;min-height:46px}.ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
-.ghost.sm{border-radius:10px;min-height:36px;font-size:13.5px}
-textarea,input[type=text],input:not([type]),input[inputmode],input[type=password],select{background:var(--card);border-color:var(--line);border-radius:10px;min-height:46px}
-.chips span{border-color:var(--line);background:var(--card);font-weight:600}
-.photo{border-color:var(--line);border-style:dashed;border-radius:14px;color:var(--ink)}
-.tip{background:var(--surface-2)}.tip.abg{background:var(--soft)}
-.food.best,.dish.best{background:var(--surface-2)}.own{background:var(--surface-2);color:var(--ink)}
-.badge{background:var(--pri);color:var(--pri-ink)}
-.seg{background:var(--card);border-color:var(--line)}
-.kpi{border-radius:14px}
-.wbar i{background:var(--ink)}
-.psz.rec,#pending,.card.today,#kToday{border-color:var(--pri)}
-#plaus .pbox,#pending .plin,#plCheck,.banner.warn{border-color:var(--gelb)}.banner{border-color:var(--pri);border-width:1px;box-shadow:var(--shadow)}
-#toast{border-radius:14px;box-shadow:var(--shadow)}
-#timer{border-radius:20px}#timer .pri{background:#F2F2F5;border-color:#F2F2F5;color:#121215}#timer .prog-bar i{background:#F2F2F5}
-/* Tabs unten wie bei Mike */
+/* ========== Gemeinsam für beide Designs: Tabs unten ========== */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-top:.5px solid var(--line);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
 nav.tabs{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;overflow:visible}
 nav.tabs .tab{border:0;border-bottom:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;min-height:0;font-size:11px;font-weight:600;color:var(--mute);opacity:1}
 nav.tabs .tab svg{width:22px;height:22px}
 nav.tabs .tab[aria-selected=true]{color:var(--ink);border:0}nav.tabs .tab[aria-selected=true] svg{stroke-width:2.3}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
-@media(max-width:600px){.sum{grid-template-columns:120px minmax(0,1fr)}}
+header.top{padding-bottom:4px}
+/* Kräutergrün (ursprüngliches Design) */
+:root[data-look=gruen]{--surface-2:rgba(255,255,255,.14);--sav:#7a5bd6}
+:root[data-look=gruen] nav.tabs .tab[aria-selected=true]{color:var(--pri)}
+.looks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.look{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:600;min-height:52px;text-align:left}
+.look i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}.look[aria-pressed=true]{border:2px solid var(--pri)}
+/* ========== Graphit – Gestaltung wie Mike (Standard) ========== */
+:root:not([data-look=gruen]){--bg:light-dark(#F3F3F5,#0C0C0E);--card:light-dark(#FFFFFF,#17171A);--surface-2:light-dark(#EAEAEE,#232327);--ink:light-dark(#1A1A1E,#ECECF0);--mute:light-dark(#5C5C67,#B3B3BC);--line:light-dark(#DDDDE3,#2D2D33);
+--pri:light-dark(#1A1A1E,#F2F2F5);--pri-ink:light-dark(#FFFFFF,#121215);--head:light-dark(#1A1A1E,#232327);--head-ink:#F2F2F5;
+--gruen:light-dark(#1F7A4D,#5FC48C);--gelb:light-dark(#B98507,#E3AA4A);--rot:light-dark(#B4371A,#F07B57);--sav:light-dark(#5B45B0,#A592F0);
+--soft:light-dark(#E6E6EB,#2B2B31);--shadow:0 1px 2px rgba(16,16,24,.05),0 10px 30px rgba(16,16,24,.07);
+--f-display:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+:root:not([data-look=gruen]) body{font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+:root:not([data-look=gruen]) :focus-visible{outline:2px solid var(--pri)}
+:root:not([data-look=gruen]) .wrap{max-width:560px}
+:root:not([data-look=gruen]) h1,:root:not([data-look=gruen]) h2,:root:not([data-look=gruen]) h3,:root:not([data-look=gruen]) .plate .c b,:root:not([data-look=gruen]) #kcalRest,:root:not([data-look=gruen]) .kpi b,:root:not([data-look=gruen]) #timer .big,:root:not([data-look=gruen]) #timer .exn{font-family:var(--f-display);letter-spacing:-.01em}
+/* Kopf: ruhig auf Grundton statt grünem Band */
+:root:not([data-look=gruen]) header.top{background:var(--bg);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+:root:not([data-look=gruen]) .brand{min-height:44px}
+:root:not([data-look=gruen]) .brand h1{font-size:22px;font-weight:700}
+:root:not([data-look=gruen]) .sync{font-size:12px;font-weight:500;color:var(--mute);opacity:1}
+:root:not([data-look=gruen]) .datenav{margin-top:6px}
+:root:not([data-look=gruen]) .datenav button{background:var(--card);border:1px solid var(--line);color:var(--ink);width:40px;height:40px;border-radius:var(--r-sm,10px)}
+:root:not([data-look=gruen]) .datenav strong{font-family:var(--f-display);font-size:20px;font-weight:700}
+:root:not([data-look=gruen]) .sum{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0 0;box-shadow:var(--shadow)}
+:root:not([data-look=gruen]) .plate svg{filter:none}
+:root:not([data-look=gruen]) .plate .c span{color:var(--mute);opacity:1}
+:root:not([data-look=gruen]) #kcalRest{font-size:24px}
+:root:not([data-look=gruen]) #kcalRest.over{color:var(--rot)}
+:root:not([data-look=gruen]) #protLine{color:var(--mute)}
+:root:not([data-look=gruen]) main{padding:16px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* Karten, Knöpfe, Felder */
+:root:not([data-look=gruen]) .card{border-radius:14px;padding:16px}
+:root:not([data-look=gruen]) .card h2{font-size:19px;font-weight:700}
+:root:not([data-look=gruen]) .pri,:root:not([data-look=gruen]) .ghost{border-radius:14px;font-weight:600;min-height:46px}
+:root:not([data-look=gruen]) .ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
+:root:not([data-look=gruen]) .ghost.sm{border-radius:10px;min-height:36px;font-size:13.5px}
+:root:not([data-look=gruen]) textarea,:root:not([data-look=gruen]) input[type=text],:root:not([data-look=gruen]) input:not([type]),:root:not([data-look=gruen]) input[inputmode],:root:not([data-look=gruen]) input[type=password],:root:not([data-look=gruen]) select{background:var(--card);border-color:var(--line);border-radius:10px;min-height:46px}
+:root:not([data-look=gruen]) .chips span{border-color:var(--line);background:var(--card);font-weight:600}
+:root:not([data-look=gruen]) .photo{border-color:var(--line);border-style:dashed;border-radius:14px;color:var(--ink)}
+:root:not([data-look=gruen]) .tip{background:var(--surface-2)}
+:root:not([data-look=gruen]) .tip.abg{background:var(--soft)}
+:root:not([data-look=gruen]) .food.best,:root:not([data-look=gruen]) .dish.best{background:var(--surface-2)}
+:root:not([data-look=gruen]) .own{background:var(--surface-2);color:var(--ink)}
+:root:not([data-look=gruen]) .badge{background:var(--pri);color:var(--pri-ink)}
+:root:not([data-look=gruen]) .seg{background:var(--card);border-color:var(--line)}
+:root:not([data-look=gruen]) .kpi{border-radius:14px}
+:root:not([data-look=gruen]) .wbar i{background:var(--ink)}
+:root:not([data-look=gruen]) .psz.rec,:root:not([data-look=gruen]) #pending,:root:not([data-look=gruen]) .card.today,:root:not([data-look=gruen]) #kToday{border-color:var(--pri)}
+:root:not([data-look=gruen]) #plaus .pbox,:root:not([data-look=gruen]) #pending .plin,:root:not([data-look=gruen]) #plCheck,:root:not([data-look=gruen]) .banner.warn{border-color:var(--gelb)}
+:root:not([data-look=gruen]) .banner{border-color:var(--pri);border-width:1px;box-shadow:var(--shadow)}
+:root:not([data-look=gruen]) #toast{border-radius:14px;box-shadow:var(--shadow)}
+:root:not([data-look=gruen]) #timer{border-radius:20px}
+:root:not([data-look=gruen]) #timer .pri{background:#F2F2F5;border-color:#F2F2F5;color:#121215}
+:root:not([data-look=gruen]) #timer .prog-bar i{background:#F2F2F5}
+@media(max-width:600px){:root:not([data-look=gruen]) .sum{grid-template-columns:120px minmax(0,1fr)}
+}

@@ -85,6 +85,13 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('profil'); await page.click('#wipeGo'); await page.click('#wpYes'); await page.waitForTimeout(1200);
     ok((await page.textContent('#kcalBig')).trim() === '0', 'Daten nicht gelöscht');
   });
+  await test('Design wechseln und behalten', async () => {
+    await fresh(); const bg = () => page.evaluate(() => getComputedStyle(document.querySelector('header.top')).backgroundColor);
+    const g = await bg(); await tab('profil'); await page.click('[data-look="gruen"]'); await page.waitForTimeout(200);
+    ok(await bg() !== g, 'Kräutergrün nicht übernommen'); await page.reload(); await page.waitForTimeout(700);
+    ok(await page.evaluate(() => document.documentElement.dataset.look) === 'gruen', 'Design nach Neustart weg');
+    await tab('profil'); await page.click('[data-look="graphit"]'); await page.waitForTimeout(200); ok(await bg() === g, 'zurück auf Graphit klappt nicht');
+  });
   await test('Training: Timer startet und stoppt', async () => {
     await fresh(); await tab('training'); await page.click('[data-prog="e10"]'); await page.waitForTimeout(500);
     ok(await page.isVisible('#tmBig'), 'Timer fehlt'); await page.click('[data-tm="stop"]'); ok(await page.isHidden('#timer'), 'Timer bleibt offen');

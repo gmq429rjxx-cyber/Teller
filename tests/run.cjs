@@ -31,7 +31,7 @@ async function fresh(){
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(base); await page.waitForTimeout(700);
 }
-const tab = async t => { await page.click(`nav.tabs [data-tab="${t}"]`); await page.waitForTimeout(200); };
+const tab = async t => { await page.click(t === 'profil' ? '#goProfil' : `nav.tabs [data-tab="${t}"]`); await page.waitForTimeout(200); };
 async function setKey(){ await tab('profil'); await page.fill('#ai-key', 'sk-ant-test-0000'); await page.click('#ai-save'); await page.waitForTimeout(200); await tab('heute'); }
 async function saveMeal(){ await page.click('#pending [data-act=save]'); await page.waitForTimeout(300); if (await page.$('[data-pl="1"]')) { await page.click('[data-pl="1"]'); await page.waitForTimeout(300); } }
 
@@ -93,8 +93,47 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('profil'); await page.click('[data-look="graphit"]'); await page.waitForTimeout(200); ok(await bg() === g, 'zurück auf Graphit klappt nicht');
   });
   await test('Training: Timer startet und stoppt', async () => {
-    await fresh(); await tab('training'); await page.click('[data-prog="e10"]'); await page.waitForTimeout(500);
+    await fresh(); await tab('training'); await page.click('#homeW summary'); await page.click('[data-prog="e10"]'); await page.waitForTimeout(500);
     ok(await page.isVisible('#tmBig'), 'Timer fehlt'); await page.click('[data-tm="stop"]'); ok(await page.isHidden('#timer'), 'Timer bleibt offen');
+  });
+
+  await test('Text ohne Claude erkennen: Skyr 300 g und 2 Eier', async () => {
+    await fresh(); await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
+    const k = await page.$$eval('#pending [data-f=kcal]', a => a.map(x => +x.value)); ok(k[0] === 190 && k[1] === 155, 'Werte falsch: ' + k);
+    await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '345', 'Summe falsch');
+  });
+  await test('Favorit merken und mit einem Tipp eintragen', async () => {
+    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual'); await saveMeal();
+    await page.click('#meals [data-fav]'); await page.waitForTimeout(200); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit fehlt');
+    await page.click('#quick [data-q^="f:"]'); await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '160', 'Favorit nicht eingetragen');
+    await page.reload(); await page.waitForTimeout(800); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit nach Neustart weg');
+  });
+  await test('Krafttraining: Sätze loggen und zuletzt-Werte sehen', async () => {
+    await fresh(); await tab('training'); await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
+    await page.fill('[data-e="0"] [data-s="0"] [data-k=kg]', '80'); await page.fill('[data-e="0"] [data-s="0"] [data-k=r]', '8'); await page.click('[data-e="0"] [data-s="0"] [data-ok]');
+    await page.reload(); await page.waitForTimeout(800); await tab('training');
+    ok((await page.inputValue('[data-e="0"] [data-s="0"] [data-k=kg]')) === '80', 'laufendes Training nach Neustart verloren');
+    await page.click('[data-ses="done"]'); await page.waitForTimeout(300);
+    ok((await page.textContent('#whist')).includes('Upper A'), 'Training nicht in der Liste');
+    ok((await page.textContent('#kraft')).includes('Als Nächstes: Lower A'), 'nächster Tag falsch');
+    await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
+    ok((await page.textContent('[data-e="0"] .exh')).includes('zuletzt 80×8'), 'zuletzt-Wert fehlt');
+  });
+  await test('Plus-Knopf: Foto direkt schätzen', async () => {
+    await fresh(); await setKey(); await tab('training');
+    await page.setInputFiles('#camIn', {name:'p.png', mimeType:'image/png', buffer:TINY_PNG});
+    await page.waitForSelector('#pending:not([hidden]) .prow[data-i]'); ok(await page.isVisible('#t-heute'), 'nicht zu Heute gewechselt');
+  });
+  await test('Speisekarte im Essen-Tab und Wochenabschluss unter Statistik', async () => {
+    await fresh(); await setKey(); reply = {woche:'', tage:[{tag:['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][new Date().getDay()], gerichte:[{name:'Poulet mit Gemüse', ampel:'gruen', kcal_klein:450, eiweiss_klein:35, kcal_gross:620, eiweiss_gross:48}], beste:0, portion:'klein', tipp:''}]};
+    await tab('essen'); await page.click('#mCard summary'); await page.fill('#mText', 'Poulet mit Gemüse'); await page.click('#mGo'); await page.waitForTimeout(500);
+    ok((await page.textContent('#menuOut')).includes('Poulet'), 'Karte nicht ausgewertet'); reply = MEAL;
+    await tab('heute'); ok(await page.isVisible('#kToday') || new Date().getHours() >= 15, 'Tipp für heute fehlt');
+    await tab('auswertung'); await page.click('[data-week]'); await page.waitForTimeout(200); ok((await page.textContent('#plaus')).includes('Wochenabschluss'), 'Wochenabschluss fehlt');
+    await page.click('#wkOk');
+  });
+  await test('Teller-Ring nur unter Heute', async () => {
+    await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');
   });
 
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();

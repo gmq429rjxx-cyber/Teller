@@ -7,11 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#1d5c47" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14261e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0C0E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Teller">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,20 +20,12 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><h1>Mein Teller</h1><span class="sync" id="sync">Lade …</span></div>
+  <div class="brand"><h1>Teller</h1><span class="sync" id="sync">Lade …</span></div>
   <div class="datenav"><button id="prevD" aria-label="Vorheriger Tag">‹</button><strong id="dateLbl">Heute</strong><button id="nextD" aria-label="Nächster Tag">›</button></div>
   <div class="sum">
     <div class="plate"><svg viewBox="0 0 120 120" id="plate" aria-hidden="true"></svg><div class="c"><b id="kcalBig" class="num">0</b><span id="kcalGoal">kcal</span></div></div>
     <div class="side"><p id="kcalRest" class="num">–</p><p id="protLine"></p><div class="amp" id="ampLine"></div></div>
   </div>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="heute" aria-selected="true">Heute</button>
-    <button role="tab" data-tab="kantine" aria-selected="false">Kantine</button>
-    <button role="tab" data-tab="auswertung" aria-selected="false">Auswertung</button>
-    <button role="tab" data-tab="essen" aria-selected="false">Lebensmittel</button>
-    <button role="tab" data-tab="training" aria-selected="false">Training</button>
-    <button role="tab" data-tab="profil" aria-selected="false">Profil</button>
-  </nav>
 </div></header>
 
 <main class="wrap">
@@ -194,6 +186,7 @@
 <div id="plaus" hidden></div>
 <div id="toast" role="status"></div>
 
+<div class="tabbar"><nav class="tabs" role="tablist" aria-label="Bereiche"><button role="tab" class="tab" data-tab="heute" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg><span>Heute</span></button><button role="tab" class="tab" data-tab="kantine" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.4-3 4-3 7v3h3"/></svg><span>Kantine</span></button><button role="tab" class="tab" data-tab="auswertung" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Statistik</span></button><button role="tab" class="tab" data-tab="essen" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-1.5-2-5-2.4-6.5.5C4 10.4 5.6 16 8 19c1.3 1.6 2.6 1.6 4 .8 1.4.8 2.7.8 4-.8 2.4-3 4-8.6 2.5-11.5C17 4.6 13.5 5 12 7z"/><path d="M12 7c0-2 .8-3.3 2.2-4"/></svg><span>Essen</span></button><button role="tab" class="tab" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button><button role="tab" class="tab" data-tab="profil" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg><span>Profil</span></button></nav></div>
 <script src="app.js"></script>
 </body>
 </html>

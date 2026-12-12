@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.12-2';
+const APP_VERSION='2026.12.12-3';
 const SLOTS=[['arbeit','9 Uhr Arbeit'],['mittag','Mittag'],['jause','Abendjause'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -150,7 +150,7 @@ function setSync(s){$('#sync').textContent=s;$('#syncLong').textContent='Alle Ei
 /* ---------- Kopf ---------- */
 function renderHeader(){const r=dayTot(day(date)),g=goal(),R=52,C=2*Math.PI*R,scale=Math.max(g,r.tot);let off=0,arcs='';
   for(const k of ['gruen','gelb','rot']){const len=C*r[k]/scale;if(len>0.5){arcs+=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--${k})" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${(C-len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 60 60)"/>`;off+=len}}
-  $('#plate').innerHTML=`<circle r="60" cx="60" cy="60" fill="rgba(255,255,255,.08)"/><circle r="${R}" cx="60" cy="60" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="14"/>${arcs}`;
+  $('#plate').innerHTML=`<circle r="60" cx="60" cy="60" fill="var(--surface-2)"/><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}`;
   const rest=g-r.tot;$('#kcalBig').textContent=fmt(r.tot);$('#kcalGoal').textContent='von '+fmt(g)+' kcal';
   const kr=$('#kcalRest');kr.textContent=rest>=0?'noch '+fmt(rest)+' kcal':fmt(-rest)+' kcal über Ziel';kr.className='num'+(rest<0?' over':'');
   $('#protLine').textContent='Eiweiß '+fmt(r.prot)+' / '+fmt(pGoal())+' g';
@@ -163,12 +163,12 @@ const selSlot=()=>($('input[name=slot]:checked')||{}).value||curSlot();
 const CF=[['kcal','kcal','tot'],['eiweiss','Eiw.','prot'],['kh','KH','kh'],['fett','Fett','fett'],['ballast','Bst.','ballast']],FO={};
 document.addEventListener('toggle',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open},true);
 function conHTML(items,dt,key){const G=[goal(),pGoal(),khGoal(),fGoal(),BGOAL],v=x=>x==null||x===''?'–':fmt(x),P=(a,b)=>b?Math.round(a/b*100):0,sm=CF.map(([f])=>items.reduce((a,i)=>a+(num(i[f])||0),0)),td=x=>`<td class="r num">${x}</td>`,
-  N=['Kalorien','Eiweiß','Kohlenhydrate','Fett','Ballaststoffe'],U=['kcal','g','g','g','g'],C=['var(--pri)','#2f9b58','#dfa012','#d2462d','#7a5bd6'],
+  N=['Kalorien','Eiweiß','Kohlenhydrate','Fett','Ballaststoffe'],U=['kcal','g','g','g','g'],C=['var(--pri)','var(--gruen)','var(--gelb)','var(--rot)','var(--sav)'],
   F=items.filter(i=>i.kh!=null),fs=f=>F.reduce((a,i)=>a+(num(i[f])||0),0),pk=fs('eiweiss'),kh=fs('kh'),ft=fs('fett'),en=pk*4+kh*4+ft*9,pe=x=>en?Math.round(x/en*100):0;
   return `<details class="fold sub" data-fo="${esc(key)}"${FO[key]?' open':''}><summary><span>Tagespensum dieser Mahlzeit</span></summary><div class="ct">
   ${N.map((l,j)=>{const m=sm[j],t=dt[CF[j][2]],o=Math.max(0,t-m),p=P(m,G[j]);return `<div class="nr"><div class="nl"><span>${l}</span><span class="num">${fmt(m)} / ${fmt(G[j])} ${U[j]} · <b>${p} %</b></span></div><div class="nb two"><i style="width:${Math.min(100,P(o,G[j]))}%;background:${C[j]};opacity:.3"></i><i style="width:${Math.min(100-Math.min(100,P(o,G[j])),p)}%;background:${C[j]}"></i></div>${(()=>{const c=items.map(i=>[i.name,num(i[CF[j][0]])||0]).filter(x=>Math.round(x[1])>0).sort((x,y)=>y[1]-x[1]);return c.length?`<div class="cby">${c.map(x=>`<span><b class="num">${fmt(x[1])} ${U[j]}</b> ${esc(x[0])}</span>`).join('')}</div>`:''})()}<small class="nex">Tag gesamt ${fmt(t)} ${U[j]} · ${P(t,G[j])} %</small></div>`}).join('')}
   <div class="nl" style="margin-top:14px"><span>Kalorien-Anteile</span><span class="num note" style="margin:0">Ziel ca. 30 / 40 / 30 %</span></div>
-  <div class="split">${en?`<i style="width:${pe(pk*4)}%;background:#2f9b58">${pe(pk*4)>9?'Eiweiß '+pe(pk*4)+' %':''}</i><i style="width:${pe(kh*4)}%;background:#dfa012">${pe(kh*4)>9?'KH '+pe(kh*4)+' %':''}</i><i style="width:${pe(ft*9)}%;background:#d2462d">${pe(ft*9)>9?'Fett '+pe(ft*9)+' %':''}</i>`:'<span class="note" style="margin:auto;color:var(--mute)">noch keine Nährwerte</span>'}</div>
+  <div class="split">${en?`<i style="width:${pe(pk*4)}%;background:var(--gruen)">${pe(pk*4)>9?'Eiweiß '+pe(pk*4)+' %':''}</i><i style="width:${pe(kh*4)}%;background:var(--gelb)">${pe(kh*4)>9?'KH '+pe(kh*4)+' %':''}</i><i style="width:${pe(ft*9)}%;background:var(--rot)">${pe(ft*9)>9?'Fett '+pe(ft*9)+' %':''}</i>`:'<span class="note" style="margin:auto;color:var(--mute)">noch keine Nährwerte</span>'}</div>
   <p class="note" style="margin:6px 0 0">Heller Balkenteil = übrige Mahlzeiten des Tages.</p>
   <h4 class="cth">Beitrag je Lebensmittel</h4><table><thead><tr><th>Lebensmittel</th>${CF.map(c=>`<th class="r">${c[1]}</th>`).join('')}</tr></thead><tbody>
   ${items.map(i=>`<tr><td>${esc(i.name)}</td>${CF.map(([f])=>td(v(i[f]))).join('')}</tr>`).join('')}
@@ -372,11 +372,11 @@ function sugHTML(r){const sl=nextSlot(),restK=goal()-r.tot,restP=Math.max(0,pGoa
   ${L.length?L.map(x=>`<div class="sgi"><div><b>${esc(x[0])}</b><small>${x[1]} kcal · ${x[2]} g Eiweiß · ${x[3]} g KH · ${x[4]} g Fett · ${x[5]} g Ballaststoffe</small></div><button class="add" data-sug="${sl}:${SUG[sl].indexOf(x)}" aria-label="Eintragen">+</button></div>`).join(''):'<p class="tip">Tagesziel fast erreicht. Wenn noch Hunger: Gemüsesticks, Essiggurkerl oder Kräutertee.</p>'}
   <p class="note" style="margin:6px 0 0">Mehr Ideen passend zu deinem Essen: „Ideen holen“ weiter unten.</p></div>`}
 function renderNutri(){const el=$('#nutri'),r=dayTot(day(date)),g=goal();
-  const rows=[['Kalorien',r.tot,g,'kcal','var(--pri)'],['Eiweiß',r.prot,pGoal(),'g','#2f9b58'],['Kohlenhydrate',r.kh,khGoal(),'g','#dfa012'],['Fett',r.fett,fGoal(),'g','#d2462d'],['Ballaststoffe',r.ballast,BGOAL,'g','#7a5bd6']];
+  const rows=[['Kalorien',r.tot,g,'kcal','var(--pri)'],['Eiweiß',r.prot,pGoal(),'g','var(--gruen)'],['Kohlenhydrate',r.kh,khGoal(),'g','var(--gelb)'],['Fett',r.fett,fGoal(),'g','var(--rot)'],['Ballaststoffe',r.ballast,BGOAL,'g','var(--sav)']];
   const en=r.pk*4+r.kh*4+r.fett*9,pc=v=>en?Math.round(v/en*100):0;
   el.innerHTML=`<h2>Tagespensum</h2>${rows.map(([l,v,z,u,c])=>{const p=z?Math.round(v/z*100):0;return `<div class="nr"><div class="nl"><span>${l}</span><span class="num">${fmt(v)} / ${fmt(z)} ${u} · <b>${p} %</b></span></div><div class="nb"><i style="width:${Math.min(100,p)}%;background:${c}"></i></div>${NEX[l]?`<small class="nex">${NEX[l]}</small>`:''}</div>`}).join('')}
   <div class="nl" style="margin-top:14px"><span>Kalorien-Anteile</span><span class="num note" style="margin:0">Ziel ca. 30 / 40 / 30 %</span></div>
-  <div class="split">${en?`<i style="width:${pc(r.pk*4)}%;background:#2f9b58">${pc(r.pk*4)>9?'Eiweiß '+pc(r.pk*4)+' %':''}</i><i style="width:${pc(r.kh*4)}%;background:#dfa012">${pc(r.kh*4)>9?'KH '+pc(r.kh*4)+' %':''}</i><i style="width:${pc(r.fett*9)}%;background:#d2462d">${pc(r.fett*9)>9?'Fett '+pc(r.fett*9)+' %':''}</i>`:`<span class="note" style="margin:auto;color:var(--mute)">${r.miss?'erst Nährwerte nachschätzen':'noch keine Daten'}</span>`}</div>${en&&r.miss?'<p class="note" style="margin:6px 0 0">Anteile nur aus Positionen mit vollständigen Nährwerten.</p>':''}
+  <div class="split">${en?`<i style="width:${pc(r.pk*4)}%;background:var(--gruen)">${pc(r.pk*4)>9?'Eiweiß '+pc(r.pk*4)+' %':''}</i><i style="width:${pc(r.kh*4)}%;background:var(--gelb)">${pc(r.kh*4)>9?'KH '+pc(r.kh*4)+' %':''}</i><i style="width:${pc(r.fett*9)}%;background:var(--rot)">${pc(r.fett*9)>9?'Fett '+pc(r.fett*9)+' %':''}</i>`:`<span class="note" style="margin:auto;color:var(--mute)">${r.miss?'erst Nährwerte nachschätzen':'noch keine Daten'}</span>`}</div>${en&&r.miss?'<p class="note" style="margin:6px 0 0">Anteile nur aus Positionen mit vollständigen Nährwerten.</p>':''}
   <details class="fold sub" data-fo="sug"${FO.sug?' open':''}><summary><span>Was noch passt: Vorschläge</span></summary><div class="ct">${sugHTML(r)}</div></details>${r.miss?`<div class="fillbox"><p class="note" style="margin:0">${r.miss} ${r.miss===1?'Position hat':'Positionen haben'} noch keine Werte für Kohlenhydrate, Fett und Ballaststoffe.</p><button class="ghost" id="fillN">Nährwerte nachschätzen</button></div>`:''}`}
 async function fillNutri(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');const d=day(date),list=[];d.meals.forEach((m,mi)=>m.items.forEach((it,ii)=>{if(it.kh==null)list.push({id:mi+'-'+ii,name:it.name,menge:it.menge||'',kcal:it.kcal,eiweiss:it.eiweiss})}));if(!list.length)return;
   const b=$('#fillN');b.disabled=true;b.textContent='Schätze …';

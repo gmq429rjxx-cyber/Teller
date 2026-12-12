@@ -1,6 +1,6 @@
 {
-const APP_VERSION='2026.12.13-2';
-const SLOTS=[['arbeit','9 Uhr Arbeit'],['mittag','Mittag'],['jause','Abendjause'],['snack','Snack'],['drink','Getränk']];
+const APP_VERSION='2026.12.13-3';
+const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
 const DEF={height:null,weight:null,target:null,age:null,sex:'m',act:1.35,deficit:500,manual:null,gf:false,info:'',coach:null};
@@ -267,8 +267,8 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
     if(LM.length&&fA>fGoal()*1.2)ins.push(['warn',`Fett Ø ${fmt(fA)} g, Ziel ca. ${fmt(fGoal())} g. Weniger Wurst, Käse, Panier und Öl – Putenschinken, Topfen und Huhn statt dessen.`]);
     if(prot<pGoal()*.8)ins.push(['warn',`Eiweiß Ø ${fmt(prot)} g, Ziel ${fmt(pGoal())} g. Skyr, Topfen, Eier oder Hülsenfrüchte ergänzen – das sättigt länger.`]);
     const a=s=>(slot[s]||0)/n;
-    if(a('arbeit')>450)ins.push(['warn',`9-Uhr-Einkauf Ø ${fmt(a('arbeit'))} kcal. Skyr oder ein Schinken-Vollkornweckerl spart 150–300 kcal.`]);
-    if(a('jause')>avg*.4)ins.push(['warn',`Die Abendjause ist mit Ø ${fmt(a('jause'))} kcal deine größte Mahlzeit. Weniger Brot, mehr Gemüse und Topfen.`]);
+    if(a('arbeit')>450)ins.push(['warn',`Frühstück Ø ${fmt(a('arbeit'))} kcal. Skyr oder ein Schinken-Vollkornbrot statt Gebäck spart 150–300 kcal.`]);
+    if(a('jause')>avg*.4)ins.push(['warn',`Das Abendessen ist mit Ø ${fmt(a('jause'))} kcal deine größte Mahlzeit. Weniger Brot, mehr Gemüse und Topfen.`]);
     if(a('drink')>150)ins.push(['bad',`Getränke bringen Ø ${fmt(a('drink'))} kcal am Tag. Auf Wasser, Tee oder Zero umstellen.`]);
     if(a('snack')>300)ins.push(['warn',`Snacks Ø ${fmt(a('snack'))} kcal. Obst oder Joghurt statt Süßem und Chips.`]);}
   if(sleep!==null)ins.push(sleep<7?['warn',`Schlaf Ø ${hm(sleep)}. Unter 7 h steigt der Hunger am nächsten Tag messbar.`]:['good',`Schlaf Ø ${hm(sleep)} – passt.`]);
@@ -278,7 +278,7 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
   if(water!==null)ins.push(water<1800?['warn',`Ø ${(water/1000).toFixed(1).replace('.',',')} l Wasser. Ziel 2 l – Durst wird oft als Hunger und Müdigkeit gespürt.`]:['good',`Ø ${(water/1000).toFixed(1).replace('.',',')} l Wasser – passt.`]);
   const stp=days.filter(d=>num(d.steps)),steps=stp.length?stp.reduce((a,d)=>a+num(d.steps),0)/stp.length:null;
   if(steps!==null)ins.push(steps<8000?['warn',`Ø ${fmt(steps)} Schritte. Ziel 8.000 – ein 20-Minuten-Spaziergang bringt rund 2.000.`]:['good',`Ø ${fmt(steps)} Schritte – Ziel erreicht.`]);
-  const tw=Math.max(1,Math.round(range/7*3));ins.push(wo>=tw?['good',`${wo} Trainings (${wmin} min) – Ziel erreicht.`]:['warn',`${wo} von ${tw} Trainings. 15 Minuten ab 19 Uhr reichen.`]);
+  const tw=Math.max(1,Math.round(range/7*3));ins.push(wo>=tw?['good',`${wo} Trainings (${wmin} min) – Ziel erreicht.`]:['warn',`${wo} von ${tw} Trainings. Plan dir die Termine fix ein.`]);
   const mx=Math.max(g*1.25,...T.map(x=>x.r.tot)),gp=g/mx*100;
   const bars=T.map(x=>`<div class="br"><span>${esc(fmtD(x.d.date))}</span><div class="track">${['gruen','gelb','rot'].map(k=>`<i style="width:${(x.r[k]/mx*100).toFixed(1)}%;background:var(--${k})"></i>`).join('')}<span class="goal" style="left:${gp.toFixed(1)}%"></span></div><span class="num" style="text-align:right">${x.r.tot?fmt(x.r.tot):'–'}</span></div>`).join('');
   const ws=days.filter(d=>num(d.weight)).map(d=>({d:d.date,w:num(d.weight)}));
@@ -379,7 +379,7 @@ function nextSlot(){const d=day(date),h=date===today()?new Date().getHours():20,
 function sugHTML(r){const sl=nextSlot(),restK=goal()-r.tot,restP=Math.max(0,pGoal()-r.prot),restB=Math.max(0,BGOAL-r.ballast);
   const bud=sl==='arbeit'?Math.min(320,restK):sl==='mittag'?Math.min(720,restK-450):Math.min(650,restK);
   let L=SUG[sl].filter(x=>x[1]<=bud+40);L.sort((a,b)=>restP>40?b[2]/b[1]-a[2]/a[1]:b[5]-a[5]);L=L.slice(0,3);
-  const ttl={arbeit:'9-Uhr-Jause',mittag:'Mittagessen',jause:'Abendjause'}[sl];
+  const ttl={arbeit:'Frühstück',mittag:'Mittagessen',jause:'Abendessen'}[sl];
   return `<div class="sug"><h3>Vorschlag ${ttl}</h3><p class="note" style="margin:0 0 6px">Noch offen: ${fmt(Math.max(0,restK))} kcal · ${fmt(restP)} g Eiweiß · ${fmt(restB)} g Ballaststoffe</p>
   ${L.length?L.map(x=>`<div class="sgi"><div><b>${esc(x[0])}</b><small>${x[1]} kcal · ${x[2]} g Eiweiß · ${x[3]} g KH · ${x[4]} g Fett · ${x[5]} g Ballaststoffe</small></div><button class="add" data-sug="${sl}:${SUG[sl].indexOf(x)}" aria-label="Eintragen">+</button></div>`).join(''):'<p class="tip">Tagesziel fast erreicht. Wenn noch Hunger: Gemüsesticks, Essiggurkerl oder Kräutertee.</p>'}
   <p class="note" style="margin:6px 0 0">Mehr Ideen passend zu deinem Essen: „Ideen holen“ weiter unten.</p></div>`}
@@ -398,15 +398,15 @@ Antworte NUR mit JSON: {"werte":[{"id":"…","kh":0,"fett":0,"ballast":0}]}`,{mo
     saveDay(date);renderDyn();toast('Nährwerte ergänzt')}catch(e){toast((e&&e.message)||'Schätzen fehlgeschlagen')}finally{const x=$('#fillN');if(x){x.disabled=false;x.textContent='Nährwerte nachschätzen'}}}
 function renderIdeas(){const el=$('#ideasOut'),I=S.profile.ideas;$('#ideasSum').textContent=I?'Stand '+fmtD(String(I.date)):'';if(!I){el.innerHTML='';return}
   const blk=(t,a)=>Array.isArray(a)&&a.length?`<h3>${t}</h3>${a.slice(0,4).map(x=>`<div class="idea"><b>${esc(x.name)}</b><span class="num">${fmt(x.kcal)} kcal · ${fmt(x.eiweiss)} g Eiweiß · ${fmt(x.kh)} g KH</span><small>${esc(x.zutaten)}</small></div>`).join('')}`:'';
-  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(I.date)))}</p>${I.hinweis?`<p class="tip">${esc(I.hinweis)}</p>`:''}${blk('9 Uhr',I.neun)}${blk('Abendjause',I.abend)}`}
+  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(I.date)))}</p>${I.hinweis?`<p class="tip">${esc(I.hinweis)}</p>`:''}${blk('Frühstück',I.neun)}${blk('Abend',I.abend)}`}
 async function ideas(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');const btn=$('#ideasBtn');btn.disabled=true;btn.textContent='Claude überlegt …';
   const freq={};for(let i=0;i<14;i++){const d=S.days[addD(today(),-i)];if(!d)continue;for(const m of d.meals)if(m.slot==='arbeit'||m.slot==='jause'||m.slot==='snack')for(const it of m.items){const k=SL[m.slot]+': '+it.name;freq[k]=(freq[k]||0)+1}}
   const r0=dayTot(day(today())),p=S.profile;
   try{const r=await ask(`Du bist ein praktischer Ernährungscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${p.age?`, ${p.age} J.`:''}, ${p.weight||''} kg, Ziel ${p.target||''} kg, Tagesziel ${goal()} kcal, Eiweiß ${pGoal()} g, Kohlenhydrate ca. ${khGoal()} g, Fett ca. ${fGoal()} g, Ballaststoffe 30 g.${p.gf?' Isst glutenfrei.':''} ${p.info?'Alltag und Vorlieben (unbedingt beachten): '+String(p.info).slice(0,600):''}
 Bisher heute gegessen: ${fmt(r0.tot)} kcal, ${fmt(r0.prot)} g Eiweiß, ${fmt(r0.kh)} g KH.
-Was er in den letzten 14 Tagen bei Jause/Snacks gegessen hat (Anzahl): ${JSON.stringify(freq)}
-Schlage je 3 konkrete, einfache Ideen vor: für die 9-Uhr-Jause (150–300 kcal, mind. 15 g Eiweiß, auch kalte Varianten, schnell gemacht) und für die Abendjause (350–500 kcal, mind. 30 g Eiweiß, viel Gemüse, wenig Brot). Baue auf dem auf, was er schon gerne isst, und mache es besser. Keine Getränke-Tipps.
-Antworte NUR mit JSON: {"hinweis":"1 Satz: was er bei der Jause bisher gut macht oder ändern sollte","neun":[{"name":"","zutaten":"Zutaten mit Mengen","kcal":0,"eiweiss":0,"kh":0}],"abend":[{"name":"","zutaten":"","kcal":0,"eiweiss":0,"kh":0}]}`,{modelTier:'default'});
+Was er in den letzten 14 Tagen bei Frühstück, Abendessen und Snacks gegessen hat (Anzahl): ${JSON.stringify(freq)}
+Schlage je 3 konkrete, einfache Ideen vor: fürs Frühstück (250–450 kcal, mind. 15 g Eiweiß, auch kalte Varianten, schnell gemacht) und fürs Abendessen (350–500 kcal, mind. 30 g Eiweiß, viel Gemüse, wenig Brot). Baue auf dem auf, was er schon gerne isst, und mache es besser. Keine Getränke-Tipps.
+Antworte NUR mit JSON: {"hinweis":"1 Satz: was er bei Frühstück und Abendessen bisher gut macht oder ändern sollte","neun":[{"name":"","zutaten":"Zutaten mit Mengen","kcal":0,"eiweiss":0,"kh":0}],"abend":[{"name":"","zutaten":"","kcal":0,"eiweiss":0,"kh":0}]}`,{modelTier:'default'});
     const cl=a=>(Array.isArray(a)?a:[]).slice(0,4).map(x=>({name:String(x.name||'').slice(0,80),zutaten:String(x.zutaten||'').slice(0,240),kcal:nz(x.kcal,2000),eiweiss:nz(x.eiweiss,200),kh:nz(x.kh,400)})).filter(x=>x.name);
     S.profile.ideas={date:today(),hinweis:String((r&&r.hinweis)||'').slice(0,240),neun:cl(r&&r.neun),abend:cl(r&&r.abend)};saveProfile();renderIdeas()}
   catch(e){toast((e&&e.message)||'Fehlgeschlagen')}finally{btn.disabled=!sample;btn.textContent='Ideen holen'}}

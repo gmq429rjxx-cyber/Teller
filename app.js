@@ -1,27 +1,11 @@
 {
-const APP_VERSION='2026.12.13-3';
+const APP_VERSION='2026.12.13-4';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
 const DEF={height:null,weight:null,target:null,age:null,sex:'m',act:1.35,deficit:500,manual:null,gf:false,info:'',coach:null};
-// [Name, Portion, kcal, Eiweiß g, Ampel, glutenhaltig]
-const FOODS=[
-['Skyr natur','150 g',95,16,'gruen',0,6,0,0],['Magertopfen','250 g',170,30,'gruen',0,10,1,0],['Hüttenkäse','200 g',190,24,'gruen',0,6,9,0],
-['Naturjoghurt 1 %','200 g',90,8,'gruen',0,8,2,0],['Eier gekocht','2 Stück',155,13,'gruen',0,1,11,0],['Putenschinken / Schinken mager','50 g',55,10,'gruen',0,1,1,0],
-['Hühnerbrust gegrillt','150 g',165,35,'gruen',0,0,3,0],['Lachs / Fisch gebraten','125 g',240,25,'gruen',0,0,16,0],['Thunfisch im eigenen Saft','1 Dose',115,26,'gruen',0,0,1,0],
-['Linsen / Bohnen gekocht','200 g',230,16,'gruen',0,34,1,14],['Rohes Gemüse (Paprika, Gurke, Radieschen)','200 g',50,2,'gruen',0,8,1,4],['Salat mit Essig-Öl (1 EL)','große Schüssel',150,2,'gruen',0,4,14,3],
-['Klare Gemüsesuppe','300 ml',60,2,'gruen',0,10,1,3],['Apfel','1 Stück',80,0,'gruen',0,19,0,4],['Beeren','150 g',60,1,'gruen',0,10,1,6],
-['Wasser, Tee ungesüßt','0,5 l',0,0,'gruen',0,0,0,0],['Kaffee schwarz','1 Tasse',2,0,'gruen',0,0,0,0],
-['Vollkornbrot','1 Scheibe',110,4,'gelb',1,20,1,4],['Vollkornweckerl','1 Stück',150,5,'gelb',1,27,2,4],['Schinken-Käse-Vollkornweckerl','1 Stück',330,19,'gelb',1,30,13,4],['Flesserl mit Schinken','1 Stück',300,13,'gelb',1,38,9,2],
-['Glutenfreies Brot','1 Scheibe',100,1,'gelb',0,18,3,2],['Kartoffeln gekocht','200 g',140,4,'gelb',0,30,0,4],['Reis gekocht','200 g',260,5,'gelb',0,56,1,1],
-['Nudeln gekocht','200 g',290,10,'gelb',1,58,2,4],['Käse 45 %','1 Scheibe (30 g)',110,7,'gelb',0,0,9,0],['Haferflocken','50 g',185,7,'gelb',1,30,4,5],
-['Banane','1 Stück',105,1,'gelb',0,27,0,3],['Nüsse','30 g',190,6,'gelb',0,4,17,3],['Cappuccino / Milchkaffee','0,25 l',110,6,'gelb',0,10,4,0],
-['Gulasch ohne Beilage','300 g',450,30,'gelb',0,9,30,2],['Hummus','50 g',85,4,'gelb',0,6,5,2],['Kantinenteller Fleisch + Gemüse, kleine Beilage','1 Teller',650,35,'gelb',0,55,25,7],['Kantine Fleisch mit Nudeln oder Kartoffeln, normale Portion','1 Teller',850,38,'gelb',0,85,32,6],
-['Leberkässemmel','1 Stück',480,17,'rot',1,42,26,2],['Wurstsemmel (Extrawurst)','1 Stück',380,13,'rot',1,40,18,2],['Butterkipferl / Croissant','1 Stück',300,6,'rot',1,30,17,1],
-['Topfengolatsche / Plunder','1 Stück',380,8,'rot',1,42,20,1],['Wiener Schnitzel mit Pommes','1 Portion',1050,42,'rot',1,85,58,6],['Käsekrainer mit Brot','1 Stück',650,22,'rot',1,35,45,2],
-['Pizza','1 ganze',900,35,'rot',1,100,35,6],['Salami / Extrawurst','50 g',170,7,'rot',0,1,15,0],['Erdäpfelsalat mit Mayo','200 g',360,4,'rot',0,26,27,3],
-['Chips','50 g',270,3,'rot',0,26,17,2],['Schokolade','50 g',270,3,'rot',0,28,16,2],['Kekse','4 Stück',200,2,'rot',1,28,9,1],
-['Bier','0,5 l',210,2,'rot',1,16,0,0],['Wein / Spritzer','0,25 l',180,0,'rot',0,2,0,0],['Cola / Limo','0,5 l',210,0,'rot',0,53,0,0],['Fruchtsaft','0,25 l',115,1,'rot',0,26,0,1]];
+/* Keine eingebaute Lebensmittel-Datenbank: die Liste füllt sich aus dem, was du einträgst. */
+const FOODS=[];
 const EX={
 march:['Marschieren auf der Stelle','Locker gehen, Arme mitschwingen. Zum Aufwärmen und zum Erholen zwischen den Übungen.'],
 stepjack:['Step-Jacks','Hampelmann ohne Sprung: seitlich steppen, Arme über den Kopf. Leise für die Nachbarn.'],
@@ -548,7 +532,7 @@ function renderFoods(){const q=$('#fq').value.trim().toLowerCase(),f=($('input[n
   FL=foodList();const G=KATS.map(()=>[]);FL.forEach((x,i)=>{if((!f||x.ampel===f)&&(!q||x.name.toLowerCase().includes(q)))G[katOfF(x)].push(i)});
   const hid=S.foods.hide.filter(k=>FOODS.some(x=>fKey(x[0])===k)).length;
   $('#foods').innerHTML=(G.map((ids,ki)=>{if(!ids.length)return'';ids.sort((a,b)=>FL[b].n-FL[a].n||FL[a].name.localeCompare(FL[b].name,'de'));const own=ids.filter(i=>FL[i].n).length,key='fk'+ki;
-    return `<details class="fold sub fcat" data-fo="${key}"${q||FO[key]?' open':''}><summary><span>${KATS[ki]}</span><span class="fs">${ids.length}${own?` · ${own} von dir`:''}</span></summary><div class="ct">${ids.map(i=>{const x=FL[i];return `<div class="food"><div><span class="fn"><i class="dot ${x.ampel}"></i>${esc(x.name)}</span>${gf&&x.gl?'<span class="gl">Gluten</span>':''}<small>${x.n?`<span class="own">${x.n}× gegessen</span><select class="fkat" data-fkat="${i}" aria-label="Kategorie ändern">${KATS.map((c,ci)=>`<option value="${ci}"${ci===ki?' selected':''}>${c}</option>`).join('')}</select> `:''}${esc(x.menge)}${x.menge?' · ':''}${fmt(x.eiweiss)} g Eiweiß${x.kh!=null?` · ${fmt(x.kh)} g KH · ${fmt(x.fett)} g Fett`:''}</small></div><span class="num">${fmt(x.kcal)} kcal</span><button class="add" data-food="${i}" aria-label="${esc(x.name)} hinzufügen">+</button><button class="x" data-fdel="${i}" aria-label="${esc(x.name)} ${x.n?'löschen':'ausblenden'}">×</button></div>`}).join('')}</div></details>`}).join('')||'<p class="empty">Nichts gefunden.</p>')
+    return `<details class="fold sub fcat" data-fo="${key}"${q||FO[key]?' open':''}><summary><span>${KATS[ki]}</span><span class="fs">${ids.length}${own?` · ${own} von dir`:''}</span></summary><div class="ct">${ids.map(i=>{const x=FL[i];return `<div class="food"><div><span class="fn"><i class="dot ${x.ampel}"></i>${esc(x.name)}</span>${gf&&x.gl?'<span class="gl">Gluten</span>':''}<small>${x.n?`<span class="own">${x.n}× gegessen</span><select class="fkat" data-fkat="${i}" aria-label="Kategorie ändern">${KATS.map((c,ci)=>`<option value="${ci}"${ci===ki?' selected':''}>${c}</option>`).join('')}</select> `:''}${esc(x.menge)}${x.menge?' · ':''}${fmt(x.eiweiss)} g Eiweiß${x.kh!=null?` · ${fmt(x.kh)} g KH · ${fmt(x.fett)} g Fett`:''}</small></div><span class="num">${fmt(x.kcal)} kcal</span><button class="add" data-food="${i}" aria-label="${esc(x.name)} hinzufügen">+</button><button class="x" data-fdel="${i}" aria-label="${esc(x.name)} ${x.n?'löschen':'ausblenden'}">×</button></div>`}).join('')}</div></details>`}).join('')||(FL.length?'<p class="empty">Nichts gefunden.</p>':'<p class="empty">Noch leer. Alles, was du einträgst – per Foto, Text oder Claude – landet automatisch hier und ist danach mit einem Tipp wieder eingetragen.</p>'))
   +(hid?`<p class="note"><button class="ghost sm" id="fUnhide">${hid} ausgeblendete Standard-Einträge wieder anzeigen</button></p>`:'')}
 
 

@@ -97,13 +97,16 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(await page.isVisible('#tmBig'), 'Timer fehlt'); await page.click('[data-tm="stop"]'); ok(await page.isHidden('#timer'), 'Timer bleibt offen');
   });
 
-  await test('Text ohne Claude erkennen: Skyr 300 g und 2 Eier', async () => {
-    await fresh(); await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
+  await test('Eigene Liste lernt und rechnet Texte um: Skyr 300 g und 2 Eier', async () => {
+    await fresh(); await setKey(); reply = {items:[{name:'Skyr natur', menge:'150 g', kcal:95, eiweiss:16, kh:6, fett:0, ballast:0, ampel:'gruen'},{name:'Eier gekocht', menge:'2 Stück', kcal:155, eiweiss:13, kh:1, fett:11, ballast:0, ampel:'gruen'}], tipp:''};
+    await page.fill('#desc', 'Skyr und Eier'); await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .prow[data-i]'); await saveMeal(); reply = MEAL;
+    ok((await page.textContent('#kcalBig')).trim() === '250', 'Lernen fehlgeschlagen');
+    await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
     const k = await page.$$eval('#pending [data-f=kcal]', a => a.map(x => +x.value)); ok(k[0] === 190 && k[1] === 155, 'Werte falsch: ' + k);
-    await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '345', 'Summe falsch');
+    await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '595', 'Summe falsch');
   });
   await test('Favorit merken und mit einem Tipp eintragen', async () => {
-    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual'); await saveMeal();
+    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '80'); await saveMeal();
     await page.click('#meals [data-fav]'); await page.waitForTimeout(200); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit fehlt');
     await page.click('#quick [data-q^="f:"]'); await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '160', 'Favorit nicht eingetragen');
     await page.reload(); await page.waitForTimeout(800); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit nach Neustart weg');
@@ -139,6 +142,9 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await page.reload(); await page.waitForTimeout(800); const sum = await page.textContent('#dSum');
     ok(sum.includes('89,4 kg') && sum.includes('7 h 25 min') && sum.includes('Schlaf 82') && sum.includes('Stress 31'), 'Werte nicht gespeichert: ' + sum);
     ok(!(await page.evaluate(() => document.querySelector('#dayCard').open)), 'Karte bleibt offen, obwohl alles da ist');
+  });
+  await test('Keine eingebaute Lebensmittel-Datenbank', async () => {
+    await fresh(); await tab('essen'); ok((await page.textContent('#foods')).includes('Noch leer'), 'Liste ist nicht leer');
   });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');

@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-8';
+const APP_VERSION='2026.12.13-9';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -177,7 +177,7 @@ const prevOf=f=>f!=='weight';const tgtDate=f=>prevOf(f)?addD(date,-1):date;
 function fillDay(){renderWater();const d=day(date),p=day(addD(date,-1)),miss=[];if(!d.weight)miss.push('Gewicht');if(!p.sleepH)miss.push('Schlaf');if(p.sleepS==null)miss.push('Schlafqualität');if(p.stress==null)miss.push('Stress');
   const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(p.sleepH)a.push(hm(p.sleepH));if(p.sleepS!=null)a.push('Schlaf '+p.sleepS);if(p.stress!=null)a.push('Stress '+p.stress);if(p.steps)a.push(fmt(p.steps)+' Schritte');
   $('#dSum').textContent=miss.length?'offen: '+miss.join(' · '):a.join(' · ');$('#dayCard').classList.toggle('miss',miss.length>0);if(dayOpenFor!==date){$('#dayCard').open=miss.length>0;dayOpenFor=date}
-  $('#dPrevLbl').textContent=fmtD(addD(date,-1));
+  $('#dPrevLbl').textContent=fmtD(addD(date,-1));{const a=new Date(addD(date,-1)+'T12:00:00'),b=new Date(date+'T12:00:00');$('#dNightLbl').textContent='Schlaf Nacht '+a.getDate()+'./'+b.getDate()+'.'+(b.getMonth()+1)+'.'}
   for(const [id,f] of DF){const el=$('#'+id),v=(prevOf(f)?p:d)[f];if(document.activeElement!==el)el.value=v==null?'':String(v).replace('.',',')}
   const sh=$('#dSleepH'),sm=$('#dSleepM');if(document.activeElement!==sh&&document.activeElement!==sm){const t=p.sleepH?Math.round(p.sleepH*60):null;sh.value=t==null?'':Math.floor(t/60);sm.value=t==null?'':t%60}}
 function clean(i){return{name:String(i.name||'').trim().slice(0,80),menge:String(i.menge||'').slice(0,40),kcal:Math.max(0,Math.min(5000,Math.round(num(i.kcal)||0))),eiweiss:Math.max(0,Math.min(300,Math.round(num(i.eiweiss)||0))),kh:nn(i.kh,500),fett:nn(i.fett,300),ballast:nn(i.ballast,100),ampel:amp(i.ampel)}}

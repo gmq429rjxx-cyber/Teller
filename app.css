@@ -311,3 +311,4 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .pos1{display:flex;gap:6px}.pos1 input{font-weight:600}
 .pos2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:6px}.pos3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pos label{display:grid;gap:3px;font-size:12px;color:var(--mute)}.pos input,.pos select{min-height:40px;padding:8px;font-size:16px}.pos3 input{text-align:center}
+.grid4.g2{grid-template-columns:repeat(2,minmax(0,1fr))}

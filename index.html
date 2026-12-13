@@ -21,7 +21,7 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="brand"><div><h1>Teller</h1><span class="sync" id="sync">Lade …</span></div><button class="iconbtn" id="goProfil" aria-label="Profil und Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="brand"><div><h1>MyTeller</h1><span class="sync" id="sync">Lade …</span></div><button class="iconbtn" id="goProfil" aria-label="Profil und Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   <div id="dayHead">
   <div class="datenav"><button id="prevD" aria-label="Vorheriger Tag">‹</button><strong id="dateLbl">Heute</strong><button id="nextD" aria-label="Nächster Tag">›</button></div>
   <div class="sum">
@@ -35,18 +35,17 @@
 <div id="banners" hidden></div>
 <section id="t-heute">
   <div class="card" id="plCheck" hidden></div>
-  <div class="card" id="setupHint" hidden><h2>Willkommen bei Teller</h2><p style="margin:0 0 12px">Trag zuerst im <b>Profil</b> (Zahnrad oben rechts) Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
+  <div class="card" id="setupHint" hidden><h2>Willkommen bei MyTeller</h2><p style="margin:0 0 12px">Trag zuerst im <b>Profil</b> (Zahnrad oben rechts) Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
   <div class="card" id="weekCard" hidden></div>
   <p class="tip" id="focusLine" hidden></p>
   <details class="card fold" id="dayCard">
     <summary><h2>Tageswerte</h2><span class="fs" id="dSum"></span></summary>
-    <div class="grid4">
+    <div class="grid4 g2">
       <label>Gewicht kg<input id="dWeight" inputmode="decimal" placeholder="–"></label>
       <div class="dl2">Schlafdauer<span class="hm"><input id="dSleepH" inputmode="numeric" placeholder="h" aria-label="Schlaf Stunden"><span>h</span><input id="dSleepM" inputmode="numeric" placeholder="min" aria-label="Schlaf Minuten"><span>min</span></span></div>
       <label>Schlafqualität 0–100<input id="dSleepS" inputmode="numeric" placeholder="–"></label>
       <label>Stress 0–100<input id="dStress" inputmode="numeric" placeholder="–"></label>
       <label>Schritte<input id="dSteps" inputmode="numeric" placeholder="–"></label>
-      <label>Etagen<input id="dFloors" inputmode="numeric" placeholder="–"></label>
       <label>Energie<select id="dEnergy"><option value="">–</option><option value="1">1 müde</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 fit</option></select></label>
     </div>
     <p class="note">Werte aus deiner Uhr-App (z. B. COROS) übernehmen – am besten morgens.</p>

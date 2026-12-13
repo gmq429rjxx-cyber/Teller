@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-5';
+const APP_VERSION='2026.12.13-6';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -168,7 +168,7 @@ const WG=2000;
 function renderWater(){const ml=+day(date).water||0,pc=Math.min(100,ml/WG*100);$('#wTxt').textContent=(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')+' / 2,0 l';$('#wFill').style.width=pc.toFixed(1)+'%';
   const h=new Date().getHours(),soll=date===today()?Math.max(0,Math.min(WG,(h-7)/10*WG)):WG;$('#wNote').textContent=ml>=WG?'Tagesziel erreicht.':date===today()&&ml<soll-250?`Laut Uhrzeit wären jetzt ca. ${(Math.round(soll/250)*0.25).toFixed(2).replace('.',',')} l gut – noch ${Math.ceil((soll-ml)/250)} Glas.`:`Noch ${Math.ceil((WG-ml)/250)} Glas bis 2 l.`}
 const hm=v=>{const t=Math.round(v*60);return Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':'')};
-const DF=[['dSteps','steps'],['dFloors','floors'],['dWeight','weight'],['dSleepS','sleepS'],['dStress','stress'],['dEnergy','energy']];let dayOpenFor=null;
+const DF=[['dSteps','steps'],['dWeight','weight'],['dSleepS','sleepS'],['dStress','stress'],['dEnergy','energy']];let dayOpenFor=null;
 function fillDay(){renderWater();const d=day(date),miss=[];if(!d.weight)miss.push('Gewicht');if(!d.sleepH)miss.push('Schlaf');if(d.sleepS==null)miss.push('Schlafqualität');if(d.stress==null)miss.push('Stress');
   const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(d.sleepH)a.push(hm(d.sleepH));if(d.sleepS!=null)a.push('Schlaf '+d.sleepS);if(d.stress!=null)a.push('Stress '+d.stress);if(d.steps)a.push(fmt(d.steps)+' Schritte');
   $('#dSum').textContent=miss.length?'offen: '+miss.join(' · '):a.join(' · ');$('#dayCard').classList.toggle('miss',miss.length>0);if(dayOpenFor!==date){$('#dayCard').open=miss.length>0;dayOpenFor=date}
@@ -491,7 +491,7 @@ function renderCoach(){const c=S.profile.coach,el=$('#coach');$('#coachSum').tex
   ${arr(c.gut).length?`<h3>Läuft gut</h3><ul>${li(c.gut)}</ul>`:''}${arr(c.besser).length?`<h3>Besser machen</h3><ul>${li(c.besser)}</ul>`:''}${arr(c.meiden).length?`<h3>Weglassen oder ersetzen</h3><ul>${li(c.meiden)}</ul>`:''}`}
 async function coach(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');
   const data=[];for(let i=13;i>=0;i--){const d=S.days[addD(today(),-i)];if(!d)continue;const r=dayTot(d);if(!d.meals.length&&!d.sleepH&&!(d.workouts||[]).length)continue;
-    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,etagen:d.floors,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:d.weight})}
+    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:d.weight})}
   if(data.length<2)return toast('Erst ein paar Tage eintragen – dann lohnt sich das Feedback');
   const p=S.profile,btn=$('#coachBtn');btn.disabled=true;btn.textContent='Claude wertet aus …';
   try{const r=await ask(`Du bist ein direkter, praktischer Ernährungs- und Fitnesscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${p.age?`, ${p.age} Jahre`:''}${p.height?`, ${p.height} cm`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}. Ziel ${goal()} kcal pro Tag, Eiweiß ${pGoal()} g. Unzufrieden mit Gewicht, Müdigkeit und Schlaf.
@@ -589,7 +589,6 @@ function chkDay(f,v,dt){if(v===null)return[];if(v<0)return['Negative Werte sind 
   if(f==='sleepH')return v>24?[`Schlaf ${hm(v)} – mehr als 24 h geht nicht.`]:v<3||v>12?[`Schlaf ${hm(v)} ist ungewöhnlich (üblich 3–12 h). Tippfehler?`]:[];
   if(f==='sleepS'||f==='stress')return v>100?[`${f==='stress'?'Stress':'Schlafqualität'} geht von 0 bis 100.`]:v%1?['Bitte als ganze Zahl eintragen.']:[];
   if(f==='steps')return v>40000?[`${fmt(v)} Schritte sind sehr viel (über 40.000 ≈ 30 km).`]:v%1?['Schritte bitte als ganze Zahl eintragen.']:[];
-  if(f==='floors')return v>100?[`${fmt(v)} Etagen sind sehr viel.`]:[];
   return[]}
 function chkProfile(p){const m=[],h=num(p.height),w=num(p.weight),t=num(p.target),a=num(p.age),mk=num(p.manual);
   if(h!==null&&(h<120||h>230))m.push(`Größe ${String(h).replace('.',',')} cm – realistisch sind 120–230 cm.${h<3?' Bitte in cm eintragen, nicht in m.':''}`);

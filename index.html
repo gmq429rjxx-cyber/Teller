@@ -41,14 +41,14 @@
   <details class="card fold" id="dayCard">
     <summary><h2>Tageswerte</h2><span class="fs" id="dSum"></span></summary>
     <div class="grid4 g2">
-      <label>Gewicht kg<input id="dWeight" inputmode="decimal" placeholder="–"></label>
+      <label>Gewicht heute früh<input id="dWeight" inputmode="decimal" placeholder="–"></label>
       <div class="dl2">Schlafdauer<span class="hm"><input id="dSleepH" inputmode="numeric" placeholder="h" aria-label="Schlaf Stunden"><span>h</span><input id="dSleepM" inputmode="numeric" placeholder="min" aria-label="Schlaf Minuten"><span>min</span></span></div>
       <label>Schlafqualität 0–100<input id="dSleepS" inputmode="numeric" placeholder="–"></label>
       <label>Stress 0–100<input id="dStress" inputmode="numeric" placeholder="–"></label>
       <label>Schritte<input id="dSteps" inputmode="numeric" placeholder="–"></label>
       <label>Energie<select id="dEnergy"><option value="">–</option><option value="1">1 müde</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 fit</option></select></label>
     </div>
-    <p class="note">Werte aus deiner Uhr-App (z. B. COROS) übernehmen – am besten morgens.</p>
+    <p class="note">Gewicht von heute früh. Schlaf, Stress, Schritte und Energie gehören zum Vortag (<span id="dPrevLbl"></span>) – so, wie die Uhr sie vollständig zeigt.</p>
   </details>
   <div class="card" id="kToday" hidden></div>
   <div class="card">

@@ -142,6 +142,8 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await page.reload(); await page.waitForTimeout(800); const sum = await page.textContent('#dSum');
     ok(sum.includes('89,4 kg') && sum.includes('7 h 25 min') && sum.includes('Schlaf 82') && sum.includes('Stress 31'), 'Werte nicht gespeichert: ' + sum);
     ok(!(await page.evaluate(() => document.querySelector('#dayCard').open)), 'Karte bleibt offen, obwohl alles da ist');
+    const prev = await page.evaluate(() => new Promise(res => { const r = indexedDB.open('teller'); r.onsuccess = () => { const d = new Date(); d.setDate(d.getDate() - 1); const k = 'day-' + new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); const g = r.result.transaction('kv').objectStore('kv').get(k); g.onsuccess = () => res(g.result); }; }));
+    ok(prev && prev.stress === 31 && prev.sleepS === 82 && !prev.weight, 'Werte nicht beim Vortag gespeichert');
   });
   await test('Von Hand mit Eiweiß, KH, Fett und Ballaststoffen', async () => {
     await fresh(); await page.fill('#desc', 'Proteinriegel'); await page.click('#manual');

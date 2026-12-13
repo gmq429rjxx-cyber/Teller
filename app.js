@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-6';
+const APP_VERSION='2026.12.13-7';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -105,7 +105,11 @@ const META=['settings','snapshots','appVersion'];
 async function snapshotBeforeUpdate(o){try{const last=o.appVersion;if(last===APP_VERSION)return;const data={};for(const k in o)if(!META.includes(k))data[k]=o[k];
   if(Object.keys(data).some(k=>k.startsWith('day-'))){const sn=(o.snapshots||[]).slice(0,1);sn.unshift({at:new Date().toISOString(),from:last||'',to:APP_VERSION,data});await kvSet('snapshots',sn)}
   await kvSet('appVersion',APP_VERSION)}catch(e){}}
-async function loadAll(){const o=await kvAll();await snapshotBeforeUpdate(o);if(o.profile)S.profile={...DEF,...o.profile};if(o.menu)S.menu=o.menu;if(o.foods)S.foods=normFoods(o.foods);if(o.settings)Object.assign(SET,o.settings);if(Array.isArray(o.favs))S.favs=o.favs;S.snaps=Array.isArray(o.snapshots)?o.snapshots.map(x=>({at:x.at,from:x.from})):[];
+async function loadAll(){const o=await kvAll();await snapshotBeforeUpdate(o);
+  if(!o.migPrev1){const F=['sleepH','sleepS','stress','steps','energy','sleepQ','floors'];for(const k of Object.keys(o).filter(k=>k.startsWith('day-')).sort()){const d=o[k];if(!d||typeof d!=='object')continue;const pk='day-'+addD(k.slice(4),-1);let moved=false;
+      for(const f of F)if(d[f]!=null&&d[f]!==''){const p=o[pk]||(o[pk]={date:pk.slice(4),meals:[],workouts:[]});if(p[f]==null||p[f]===''){p[f]=d[f];d[f]=null;moved=true}}
+      if(moved){await kvSet(pk,o[pk]);await kvSet(k,d)}}
+    await kvSet('migPrev1',1)}if(o.profile)S.profile={...DEF,...o.profile};if(o.menu)S.menu=o.menu;if(o.foods)S.foods=normFoods(o.foods);if(o.settings)Object.assign(SET,o.settings);if(Array.isArray(o.favs))S.favs=o.favs;S.snaps=Array.isArray(o.snapshots)?o.snapshots.map(x=>({at:x.at,from:x.from})):[];
   for(const k in o)if(k.startsWith('day-')&&o[k]&&typeof o[k]==='object')S.days[k.slice(4)]=normDay(o[k])}
 function saveLocal(){}function saveNow(){}
 const chains={},tmr={};
@@ -169,11 +173,13 @@ function renderWater(){const ml=+day(date).water||0,pc=Math.min(100,ml/WG*100);$
   const h=new Date().getHours(),soll=date===today()?Math.max(0,Math.min(WG,(h-7)/10*WG)):WG;$('#wNote').textContent=ml>=WG?'Tagesziel erreicht.':date===today()&&ml<soll-250?`Laut Uhrzeit wären jetzt ca. ${(Math.round(soll/250)*0.25).toFixed(2).replace('.',',')} l gut – noch ${Math.ceil((soll-ml)/250)} Glas.`:`Noch ${Math.ceil((WG-ml)/250)} Glas bis 2 l.`}
 const hm=v=>{const t=Math.round(v*60);return Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':'')};
 const DF=[['dSteps','steps'],['dWeight','weight'],['dSleepS','sleepS'],['dStress','stress'],['dEnergy','energy']];let dayOpenFor=null;
-function fillDay(){renderWater();const d=day(date),miss=[];if(!d.weight)miss.push('Gewicht');if(!d.sleepH)miss.push('Schlaf');if(d.sleepS==null)miss.push('Schlafqualität');if(d.stress==null)miss.push('Stress');
-  const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(d.sleepH)a.push(hm(d.sleepH));if(d.sleepS!=null)a.push('Schlaf '+d.sleepS);if(d.stress!=null)a.push('Stress '+d.stress);if(d.steps)a.push(fmt(d.steps)+' Schritte');
+const prevOf=f=>f!=='weight';const tgtDate=f=>prevOf(f)?addD(date,-1):date;
+function fillDay(){renderWater();const d=day(date),p=day(addD(date,-1)),miss=[];if(!d.weight)miss.push('Gewicht');if(!p.sleepH)miss.push('Schlaf');if(p.sleepS==null)miss.push('Schlafqualität');if(p.stress==null)miss.push('Stress');
+  const a=[];if(d.weight)a.push(String(d.weight).replace('.',',')+' kg');if(p.sleepH)a.push(hm(p.sleepH));if(p.sleepS!=null)a.push('Schlaf '+p.sleepS);if(p.stress!=null)a.push('Stress '+p.stress);if(p.steps)a.push(fmt(p.steps)+' Schritte');
   $('#dSum').textContent=miss.length?'offen: '+miss.join(' · '):a.join(' · ');$('#dayCard').classList.toggle('miss',miss.length>0);if(dayOpenFor!==date){$('#dayCard').open=miss.length>0;dayOpenFor=date}
-  for(const [id,f] of DF){const el=$('#'+id);if(document.activeElement!==el)el.value=d[f]==null?'':String(d[f]).replace('.',',')}
-  const sh=$('#dSleepH'),sm=$('#dSleepM');if(document.activeElement!==sh&&document.activeElement!==sm){const t=d.sleepH?Math.round(d.sleepH*60):null;sh.value=t==null?'':Math.floor(t/60);sm.value=t==null?'':t%60}}
+  $('#dPrevLbl').textContent=fmtD(addD(date,-1));
+  for(const [id,f] of DF){const el=$('#'+id),v=(prevOf(f)?p:d)[f];if(document.activeElement!==el)el.value=v==null?'':String(v).replace('.',',')}
+  const sh=$('#dSleepH'),sm=$('#dSleepM');if(document.activeElement!==sh&&document.activeElement!==sm){const t=p.sleepH?Math.round(p.sleepH*60):null;sh.value=t==null?'':Math.floor(t/60);sm.value=t==null?'':t%60}}
 function clean(i){return{name:String(i.name||'').trim().slice(0,80),menge:String(i.menge||'').slice(0,40),kcal:Math.max(0,Math.min(5000,Math.round(num(i.kcal)||0))),eiweiss:Math.max(0,Math.min(300,Math.round(num(i.eiweiss)||0))),kh:nn(i.kh,500),fett:nn(i.fett,300),ballast:nn(i.ballast,100),ampel:amp(i.ampel)}}
 function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.innerHTML='';return}if(pending.nach){renderNach();return}el.hidden=false;
   el.innerHTML=`<h3><span>${pending.editId?'Mahlzeit bearbeiten':'Prüfen &amp; speichern'}</span><span class="num" id="pTot"></span></h3>
@@ -835,14 +841,14 @@ $('#pending').addEventListener('click',e=>{if(!pending)return;const rm=e.target.
 let wLock=0,wDown=null,wDownT=0;const wBlock=ms=>{wLock=Math.max(wLock,Date.now()+ms)};for(const ev of['pointerdown','touchstart','click'])$('#pending').addEventListener(ev,()=>wBlock(900),{capture:true,passive:true});if(window.visualViewport)visualViewport.addEventListener('resize',()=>wBlock(600));$('.water').addEventListener('pointerdown',e=>{wDown=e.target.closest('[data-w]');wDownT=Date.now()});$('.water').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;if(e.detail!==0&&(Date.now()<wLock||wDown!==b||Date.now()-wDownT>1500)){e.preventDefault();e.stopPropagation();return}wDown=null;const dt=date,cur=+day(dt).water||0,nw=cur+(+b.dataset.w);if(nw>5000&&cur<=5000&&!(await plausAsk([`Damit wären es ${(nw/1000).toFixed(2).replace('.',',')} l Wasser an einem Tag – stimmt das?`])))return;const d=day(dt);if(dt!==date)return;d.water=Math.max(0,Math.min(6000,(+d.water||0)+(+b.dataset.w)));saveDay(date);renderWater()});
 $('#meals').addEventListener('click',e=>{const fv=e.target.closest('[data-fav]');if(fv){toggleFav(fv.dataset.fav);return}const na=e.target.closest('[data-nach]');if(na){const m=day(date).meals.find(x=>x.id===na.dataset.nach);if(!m)return;pending={nach:true,date,slot:m.slot,text:'2. Portion',thumb:'',items:m.items.map(i=>({...JSON.parse(JSON.stringify(i)),sel:true,f:1})),tipp:''};renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'start'});return}const ed=e.target.closest('[data-edit]');if(ed){const m=day(date).meals.find(x=>x.id===ed.dataset.edit);if(!m)return;pending={editId:m.id,date,slot:m.slot,text:m.text||'',thumb:m.thumb||'',thumbs:mThumbs(m),items:JSON.parse(JSON.stringify(m.items)),tipp:m.tipp||'',abgleich:m.abgleich||''};renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'start'});return}const b=e.target.closest('[data-del]');if(!b)return;const d=day(date),i=d.meals.findIndex(m=>m.id===b.dataset.del);if(i<0)return;
   const [m]=d.meals.splice(i,1),dt=date;saveDay(dt);renderDyn();toast('Gelöscht',['Rückgängig',()=>{day(dt).meals.splice(i,0,m);saveDay(dt);renderDyn()}])});
-for(const [id,f] of DF)$('#'+id).addEventListener('change',async e=>{const el=e.target,dt=date,v=num(el.value),old=day(dt)[f];
+for(const [id,f] of DF)$('#'+id).addEventListener('change',async e=>{const el=e.target,dt=tgtDate(f),vd=date,v=num(el.value),old=day(dt)[f];
   if(String(el.value).trim()&&v===null){toast('Bitte eine Zahl eintragen');return refocus(el,old)}
-  const m=chkDay(f,v,dt);if(m.length&&!(await plausAsk(m)))return refocus(el,date===dt?old:undefined);
-  const d=day(dt);d[f]=v;if(f==='weight'&&v&&dt===today()&&plW(v)){S.profile.weight=v;saveProfile()}saveDay(dt);if(date===dt){renderHeader();fillDay();renderPlCheck()}});
-async function sleepChange(e){const dt=date,H=$('#dSleepH'),M=$('#dSleepM'),hv=H.value.trim(),mv=M.value.trim(),old=day(dt).sleepH;
+  const m=chkDay(f,v,dt);if(m.length&&!(await plausAsk(m)))return refocus(el,date===vd?old:undefined);
+  const d=day(dt);d[f]=v;if(f==='weight'&&v&&dt===today()&&plW(v)){S.profile.weight=v;saveProfile()}saveDay(dt);if(date===vd){renderHeader();fillDay();renderPlCheck()}});
+async function sleepChange(e){const vd=date,dt=addD(date,-1),H=$('#dSleepH'),M=$('#dSleepM'),hv=H.value.trim(),mv=M.value.trim(),old=day(dt).sleepH;
   if(!hv&&!mv){const d=day(dt);d.sleepH=null;saveDay(dt);fillDay();return}
   const h=num(hv||0),m=num(mv||0);if(h===null||m===null||h%1||m%1||m>59||h<0||m<0){toast('Schlaf als ganze Stunden und Minuten (0–59)');return refocus(e.target)}
-  const v=h+m/60,ms=chkDay('sleepH',v,dt);if(ms.length&&!(await plausAsk(ms)))return refocus(e.target);const d=day(dt);d.sleepH=Math.round(v*100)/100;saveDay(dt);if(date===dt)fillDay()}
+  const v=h+m/60,ms=chkDay('sleepH',v,dt);if(ms.length&&!(await plausAsk(ms)))return refocus(e.target);const d=day(dt);d.sleepH=Math.round(v*100)/100;saveDay(dt);if(date===vd)fillDay()}
 $('#dSleepH').addEventListener('change',sleepChange);$('#dSleepM').addEventListener('change',sleepChange);
 $('#t-auswertung .seg').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;range=+b.dataset.range;for(const x of $$('[data-range]'))x.setAttribute('aria-pressed',String(x===b));renderStats()});
 $('#coachBtn').onclick=coach;

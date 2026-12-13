@@ -35,7 +35,7 @@
 <div id="banners" hidden></div>
 <section id="t-heute">
   <div class="card" id="plCheck" hidden></div>
-  <div class="card" id="setupHint" hidden><h2>Willkommen bei MyTeller</h2><p style="margin:0 0 12px">Trag zuerst im <b>Profil</b> (Zahnrad oben rechts) Größe, Gewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
+  <div class="card" id="setupHint" hidden><h2>Willkommen bei MyTeller</h2><p style="margin:0 0 12px">Trag zuerst im <b>Profil</b> (Zahnrad oben rechts) Größe, Startgewicht, Zielgewicht und Alter ein – dann berechnet die App dein Kalorien- und Eiweißziel. Bei „Infos für Claude“ kannst du deinen Alltag beschreiben (wann du isst, was du nicht magst).</p><button class="pri" id="goProf">Zum Profil</button></div>
   <div class="card" id="weekCard" hidden></div>
   <p class="tip" id="focusLine" hidden></p>
   <details class="card fold" id="dayCard">
@@ -145,7 +145,9 @@
     <h2>Dein Ziel</h2>
     <div class="pf">
       <label>Größe cm<input id="pf-height" inputmode="numeric"></label>
-      <label>Gewicht aktuell kg<input id="pf-weight" inputmode="decimal"></label>
+      <label>Gewicht aktuell kg<input id="pf-weight" inputmode="decimal" readonly tabindex="-1" class="ro"><small class="ro-n">kommt aus der letzten Messung unter „Heute“</small></label>
+      <label>Startgewicht kg<input id="pf-startW" inputmode="decimal"></label>
+      <label>Start am<input id="pf-startD" type="date"></label>
       <label>Zielgewicht kg<input id="pf-target" inputmode="decimal"></label>
       <label>Alter<input id="pf-age" inputmode="numeric"></label>
       <label>Geschlecht<select id="pf-sex"><option value="m">männlich</option><option value="w">weiblich</option></select></label>

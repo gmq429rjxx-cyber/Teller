@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-9';
+const APP_VERSION='2026.12.13-10';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -121,9 +121,9 @@ function flush(){for(const k in tmr)if(tmr[k]){clearTimeout(tmr[k]);tmr[k]=null;
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function saveProfile(){persist('profile',S.profile)}
 function day(d){return S.days[d]||(S.days[d]={date:d,meals:[],weight:null,sleepH:null,sleepQ:null,energy:null,workouts:[]})}
-function goal(){const p=S.profile;if(num(p.manual))return Math.round(num(p.manual));if(!(p.weight&&p.height&&p.age))return 2000;
-  const bmr=10*p.weight+6.25*p.height-5*p.age+(p.sex==='w'?-161:5);return Math.max(p.sex==='w'?1200:1500,Math.round((bmr*(+p.act||1.35)-(+p.deficit||500))/10)*10)}
-function pGoal(){const w=num(S.profile.target)||num(S.profile.weight);return w?Math.round(w*1.6/5)*5:120}
+function goal(){const p=S.profile,pw=num(p.weight)||num(p.startW);if(num(p.manual))return Math.round(num(p.manual));if(!(pw&&p.height&&p.age))return 2000;
+  const bmr=10*pw+6.25*p.height-5*p.age+(p.sex==='w'?-161:5);return Math.max(p.sex==='w'?1200:1500,Math.round((bmr*(+p.act||1.35)-(+p.deficit||500))/10)*10)}
+function pGoal(){const w=num(S.profile.target)||num(S.profile.weight)||num(S.profile.startW);return w?Math.round(w*1.6/5)*5:120}
 const nz=(v,mx)=>Math.max(0,Math.min(mx,Math.round(num(v)||0)));const nn=(v,mx)=>num(v)===null?null:nz(v,mx);
 function dayTot(d){const r={tot:0,prot:0,pk:0,kh:0,fett:0,ballast:0,miss:0,gruen:0,gelb:0,rot:0,slot:{}};for(const m of (d.meals||[]))for(const it of m.items){const k=+it.kcal||0;r.tot+=k;r.prot+=+it.eiweiss||0;if(it.kh==null){if(k>0)r.miss++}else{r.pk+=+it.eiweiss||0;r.kh+=+it.kh||0;r.fett+=+it.fett||0;r.ballast+=+it.ballast||0}r[amp(it.ampel)]+=k;r.slot[m.slot]=(r.slot[m.slot]||0)+k}return r}
 function curSlot(){const h=new Date().getHours();return h<11?'arbeit':h<15?'mittag':h>=17?'jause':'snack'}
@@ -307,7 +307,7 @@ function weightCard(){const W=wData(),t=num(S.profile.target),last=W.pts.length?
     prog+=W.slope===null?row('Ziel laut Messungen','–','ab 5 Messungen über 1 Woche'):W.slope<-0.005?row('Ziel laut Messungen',rest/(-W.slope)>730?'über 2 Jahre':mon(rest/(-W.slope)),`Tempo ${kgf(W.slope*7)} kg/Woche`):row('Ziel laut Messungen','–',`Tempo ${W.slope>=0?'+':''}${kgf(W.slope*7)} kg/Woche`)}
   else if(t)prog=row('Ziel','erreicht','');
   const d=W.cur!==null&&W.prev!==null?W.cur-W.prev:null;
-  return `<div class="card"><h2>Gewicht &amp; Prognose</h2><div class="kpis" style="margin-bottom:8px">${row(W.cur!==null?'Ø letzte 7 Tage':'Startgewicht',kgf(base)+' kg','')}${row('vs. Vorwoche',d===null?'–':(d>0?'+':'')+kgf(d)+' kg','')}${row('bis zum Ziel',t?kgf(Math.max(0,rest))+' kg':'–',t?'Ziel '+kgf(t)+' kg':'')}${prog}</div>
+  return `<div class="card"><h2>Gewicht &amp; Prognose</h2><div class="kpis" style="margin-bottom:8px">${row(W.cur!==null?'Ø letzte 7 Tage':'Startgewicht',kgf(base)+' kg','')}${row('vs. Vorwoche',d===null?'–':(d>0?'+':'')+kgf(d)+' kg','')}${(()=>{const sw=num(S.profile.startW);if(!plW(sw)||!last)return'';const df=last-sw;return row('seit Start',(df>0?'+':'')+kgf(df)+' kg','Start '+kgf(sw)+' kg'+(S.profile.startD?' am '+fmtD(S.profile.startD):''))})()}${row('bis zum Ziel',t?kgf(Math.max(0,rest))+' kg':'–',t?'Ziel '+kgf(t)+' kg':'')}${prog}</div>
   ${W.pts.length>=2?'<div class="fig" style="min-height:200px"><svg id="wsvg"></svg></div><p class="note">Punkte = Messungen, Linie = 7-Tage-Schnitt. Einzelne Tage schwanken 1–2 kg, es zählt der Trend.</p>':'<p class="note">Jeden Morgen wiegen und eintragen: ab 2 Messungen siehst du die Kurve, ab 5 Messungen über eine Woche die Prognose.</p>'}</div>`}
 let wObs=null;
 function drawWeight(){const s=$('#wsvg');if(!s)return;const P=wData().pts,t=num(S.profile.target);
@@ -577,9 +577,9 @@ function stopProg(){wakeOff();if(TM)clearInterval(TM.iv);TM=null;$('#timer').hid
 function finishProg(){const p=TM.p;stopProg();beep(990,.7,1);const d=day(today());d.workouts=d.workouts||[];d.workouts.push({p:p.id,min:p.min,t:new Date().toTimeString().slice(0,5)});saveDay(today());renderDyn();toast(`Geschafft: ${p.name}, ${p.min} min eingetragen`)}
 
 /* ---------- Profil ---------- */
-const PF=['height','weight','target','age','sex','act','deficit','manual'];
-function fillProfile(){for(const f of PF){const el=$('#pf-'+f);if(document.activeElement!==el)el.value=S.profile[f]??''}$('#pf-gf').checked=!!S.profile.gf;fillBackup();{const el=$('#pf-info');if(document.activeElement!==el)el.value=S.profile.info||''}$('#pf-act').value=String(S.profile.act||1.35);$('#pf-deficit').value=String(S.profile.deficit||500);showGoal()}
-function showGoal(){const p=S.profile;$('#pfGoal').textContent=(p.weight&&p.height&&p.age)||num(p.manual)?`Dein Tagesziel: ${fmt(goal())} kcal · ${fmt(pGoal())} g Eiweiß`:'Noch dein Alter eintragen – dann wird dein Ziel genau berechnet (bis dahin 2.000 kcal).'}
+const PF=['height','weight','startW','startD','target','age','sex','act','deficit','manual'];
+function fillProfile(){for(const f of PF){const el=$('#pf-'+f),v=S.profile[f];if(document.activeElement!==el)el.value=v==null?'':['weight','startW','target'].includes(f)?String(v).replace('.',','):v}$('#pf-gf').checked=!!S.profile.gf;fillBackup();{const el=$('#pf-info');if(document.activeElement!==el)el.value=S.profile.info||''}$('#pf-act').value=String(S.profile.act||1.35);$('#pf-deficit').value=String(S.profile.deficit||500);showGoal()}
+function showGoal(){const p=S.profile;$('#pfGoal').textContent=((p.weight||p.startW)&&p.height&&p.age)||num(p.manual)?`Dein Tagesziel: ${fmt(goal())} kcal · ${fmt(pGoal())} g Eiweiß`:'Noch dein Alter eintragen – dann wird dein Ziel genau berechnet (bis dahin 2.000 kcal).'}
 
 
 /* ---------- Plausibilität ---------- */
@@ -600,6 +600,7 @@ function chkProfile(p){const m=[],h=num(p.height),w=num(p.weight),t=num(p.target
   if(h!==null&&(h<120||h>230))m.push(`Größe ${String(h).replace('.',',')} cm – realistisch sind 120–230 cm.${h<3?' Bitte in cm eintragen, nicht in m.':''}`);
   if(w!==null){if(!plW(w))m.push(`Gewicht ${kg1(w)} kg liegt außerhalb von 30–300 kg.`);else{let r=null;for(let i=0;i<=14&&!r;i++){const d=S.days[addD(today(),-i)];if(d&&plW(num(d.weight)))r={w:num(d.weight),k:addD(today(),-i)}}
     if(r&&Math.abs(w-r.w)>5)m.push(`Profilgewicht ${kg1(w)} kg weicht ${kg1(Math.abs(w-r.w))} kg von deiner letzten Messung ab (${kg1(r.w)} kg am ${fmtD(r.k)}).`)}}
+  {const sw=num(p.startW);if(sw!==null&&!plW(sw))m.push(`Startgewicht ${kg1(sw)} kg liegt außerhalb von 30–300 kg.`)}
   if(t!==null){if(!plW(t))m.push(`Zielgewicht ${kg1(t)} kg liegt außerhalb von 30–300 kg.`);else{
     if(h>=120&&h<=230){const bmi=t/((h/100)**2);if(bmi<18.5)m.push(`Zielgewicht ${kg1(t)} kg entspricht BMI ${bmi.toFixed(1).replace('.',',')} – das wäre Untergewicht.`)}
     if(plW(w)&&t>w+0.5)m.push(`Zielgewicht ${kg1(t)} kg liegt über dem aktuellen Gewicht (${kg1(w)} kg). Ist Zunehmen das Ziel?`);
@@ -811,7 +812,7 @@ if(lookNow()==='gruen')setLook('gruen');fillLook();
 
 /* ---------- allgemein ---------- */
 let dynQ=false;function scheduleDyn(){if(dynQ)return;dynQ=true;requestAnimationFrame(()=>{dynQ=false;renderDyn()});setTimeout(()=>{if(dynQ){dynQ=false;renderDyn()}},300)}
-function renderDyn(){{const p=S.profile;$('#setupHint').hidden=!!(p.weight&&p.height&&p.age)}for(const f of [renderQuick,renderWeek,renderHeader,renderNutri,renderIdeas,renderKToday,renderMeals,fillDay,renderPlCheck,renderBanners])safe(f);if(tab==='auswertung')safe(renderStats);if(tab==='training')safe(renderHist)}
+function renderDyn(){{const p=S.profile;$('#setupHint').hidden=!!((p.weight||p.startW)&&p.height&&p.age)}for(const f of [renderQuick,renderWeek,renderHeader,renderNutri,renderIdeas,renderKToday,renderMeals,fillDay,renderPlCheck,renderBanners])safe(f);if(tab==='auswertung')safe(renderStats);if(tab==='training')safe(renderHist)}
 function show(t){tab=t;$('#dayHead').hidden=t!=='heute';scrollTo(0,0);for(const b of $$('nav.tabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===t));for(const s of $$('main>section'))s.hidden=s.id!=='t-'+t;
   if(t==='auswertung')renderStats();if(t==='training'){renderHist();renderKraft();figStart()}if(t==='essen'){renderFoods();renderMenu();renderHebel()}if(t==='profil'){fillProfile();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false}}
 
@@ -892,7 +893,7 @@ $('#hebel').addEventListener('click',e=>{const b=e.target.closest('[data-hfood]'
 $('#programs').addEventListener('click',e=>{const b=e.target.closest('[data-prog]');if(b)startProg(b.dataset.prog)});
 $('#timer').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b||!TM)return;const v=b.dataset.tm;
   if(v==='stop')stopProg();else if(v==='skip')nextStep();else if(TM.left===null){TM.left=TM.end-Date.now();b.textContent='Weiter'}else{TM.end=Date.now()+TM.left;TM.left=null;b.textContent='Pause'}});
-for(const f of PF)$('#pf-'+f).addEventListener('input',()=>{const v=$('#pf-'+f).value;S.profile[f]=f==='sex'?v:num(v);showGoal()});
+for(const f of PF)$('#pf-'+f).addEventListener('input',()=>{const v=$('#pf-'+f).value;S.profile[f]=f==='sex'||f==='startD'?(v||null):num(v);showGoal()});
 $('#pf-sex').addEventListener('change',e=>{S.profile.sex=e.target.value;showGoal()});
 $('#pf-act').addEventListener('change',e=>{S.profile.act=num(e.target.value);showGoal()});
 $('#pf-deficit').addEventListener('change',e=>{S.profile.deficit=num(e.target.value);showGoal()});
@@ -905,6 +906,7 @@ document.addEventListener('visibilitychange',figStart);
 renderSlots();renderPrograms();fillProfile();updateAI();renderDyn();setSync('Lade …');
 $('#ai-save').onclick=saveAI;$('#ai-del').onclick=delAI;$('#ai-key').addEventListener('focus',e=>{if(e.target.value.startsWith('••'))e.target.value=''});
 (async()=>{try{await loadAll()}catch(e){toast('Gespeicherte Daten konnten nicht geladen werden.')}
+  if(S.profile.startW==null){const k=Object.keys(S.days).sort().find(k=>plW(num(S.days[k].weight)));const w=k?num(S.days[k].weight):num(S.profile.weight);if(plW(w)){S.profile.startW=w;S.profile.startD=k||today();saveProfile()}}
   dayOpenFor=null;sample=mkSample();canImg=!!sample;fillProfile();fillAI();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false;setTimeout(()=>checkUpdate(),3000);updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);
   if((S.foods.bf||0)<2)backfillFoods();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}

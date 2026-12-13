@@ -155,6 +155,13 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await fresh(); await tab('essen'); ok((await page.textContent('#foods')).includes('Noch leer'), 'Liste ist nicht leer');
     ok((await page.textContent('#hebel')).includes('Deine Hebel'), 'Hebel-Karte fehlt');
   });
+  await test('Startgewicht bleibt, aktuelles Gewicht kommt aus der Messung', async () => {
+    await fresh(); await tab('profil'); await page.fill('#pf-startW', '104'); await page.fill('#pf-height', '174'); await page.fill('#pf-age', '33'); await page.fill('#pf-target', '85'); await page.click('#pfSave'); await page.waitForTimeout(300);
+    if (await page.$('[data-pl="1"]')) await page.click('[data-pl="1"]');
+    await tab('heute'); await page.fill('#dWeight', '101,9'); await page.press('#dWeight', 'Tab'); await page.waitForTimeout(300);
+    await tab('profil'); ok((await page.inputValue('#pf-startW')) === '104' && (await page.inputValue('#pf-weight')) === '101,9', 'Start- oder aktuelles Gewicht falsch');
+    await tab('auswertung'); ok((await page.textContent('#stats')).includes('-2,1 kg'), 'seit Start fehlt');
+  });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');
   });

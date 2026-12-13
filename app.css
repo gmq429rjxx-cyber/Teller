@@ -313,3 +313,4 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .pos label{display:grid;gap:3px;font-size:12px;color:var(--mute)}.pos input,.pos select{min-height:40px;padding:8px;font-size:16px}.pos3 input{text-align:center}
 .grid4.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hh{font-size:15px;margin:14px 0 4px}.hrow{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.hrow b{display:block;font-size:15px}.hrow small{color:var(--mute);font-size:13px}.hrow .add{width:40px;height:40px;border-radius:10px;border:1px solid var(--pri);background:none;color:var(--pri);font-size:20px;font-weight:800}
+.pf input.ro{background:var(--surface-2,transparent);color:var(--mute)}.ro-n{font-size:12px;color:var(--mute)}

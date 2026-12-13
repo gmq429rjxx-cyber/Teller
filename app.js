@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-7';
+const APP_VERSION='2026.12.13-8';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -813,7 +813,7 @@ if(lookNow()==='gruen')setLook('gruen');fillLook();
 let dynQ=false;function scheduleDyn(){if(dynQ)return;dynQ=true;requestAnimationFrame(()=>{dynQ=false;renderDyn()});setTimeout(()=>{if(dynQ){dynQ=false;renderDyn()}},300)}
 function renderDyn(){{const p=S.profile;$('#setupHint').hidden=!!(p.weight&&p.height&&p.age)}for(const f of [renderQuick,renderWeek,renderHeader,renderNutri,renderIdeas,renderKToday,renderMeals,fillDay,renderPlCheck,renderBanners])safe(f);if(tab==='auswertung')safe(renderStats);if(tab==='training')safe(renderHist)}
 function show(t){tab=t;$('#dayHead').hidden=t!=='heute';scrollTo(0,0);for(const b of $$('nav.tabs button'))b.setAttribute('aria-selected',String(b.dataset.tab===t));for(const s of $$('main>section'))s.hidden=s.id!=='t-'+t;
-  if(t==='auswertung')renderStats();if(t==='training'){renderHist();renderKraft();figStart()}if(t==='essen'){renderFoods();renderMenu()}if(t==='profil'){fillProfile();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false}}
+  if(t==='auswertung')renderStats();if(t==='training'){renderHist();renderKraft();figStart()}if(t==='essen'){renderFoods();renderMenu();renderHebel()}if(t==='profil'){fillProfile();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false}}
 
 $('#plCheck').addEventListener('click',e=>{const ok=e.target.closest('[data-plok]');if(ok){const a=plOk();a.push(ok.dataset.plok);try{localStorage.setItem('mein-teller-ok',JSON.stringify(a.slice(-200)))}catch(x){}renderPlCheck();return}
   const g=e.target.closest('[data-plgo]');if(!g)return;if(g.dataset.plgo==='p'){show('profil');refocus($('#pf-weight'));return}date=g.dataset.plgo;renderDyn();const el=$('#dWeight'),dt=el.closest('details');if(dt)dt.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});refocus(el)});
@@ -870,9 +870,25 @@ $('#foods').addEventListener('change',e=>{const sl=e.target.closest('[data-fkat]
 $('#foods').addEventListener('click',e=>{if(e.target.closest('#fUnhide')){const keep=new Set(FOODS.map(x=>fKey(x[0])));S.foods.hide=S.foods.hide.filter(k=>!keep.has(k));persist('foods',foodsDoc());renderFoods();return toast('Standard-Einträge wieder sichtbar')}
   const dl=e.target.closest('[data-fdel]');if(dl){const x=FL[+dl.dataset.fdel];if(!x)return;const prevM=S.foods.mine[x.k],prevH=[...S.foods.hide];delete S.foods.mine[x.k];if(!S.foods.hide.includes(x.k))S.foods.hide.push(x.k);persist('foods',foodsDoc());renderFoods();
     return toast(`${x.name} ${x.n?'gelöscht':'ausgeblendet'}`,['Rückgängig',()=>{if(prevM)S.foods.mine[x.k]=prevM;S.foods.hide=prevH;persist('foods',foodsDoc());renderFoods()}])}
-  const b=e.target.closest('[data-food]');if(!b)return;const x=FL[+b.dataset.food];if(!x)return;
+  const b=e.target.closest('[data-food]');if(!b)return;const x=FL[+b.dataset.food];if(!x)return;addFood(x)});
+function addFood(x){
   if(!pending)pending={slot:selSlot(),text:'',thumb:'',items:[],tipp:''};pending.items=pending.items.filter(i=>i.name||+i.kcal);
-  pending.items.push({name:x.name,menge:x.menge,kcal:x.kcal,eiweiss:x.eiweiss,ampel:x.ampel,kh:x.kh,fett:x.fett,ballast:x.ballast});renderPending();toast(`${x.name} hinzugefügt (${pending.items.length} Positionen)`,['Zum Speichern',()=>{show('heute');$('#pending').scrollIntoView({behavior:'smooth'})}])});
+  pending.items.push({name:x.name,menge:x.menge,kcal:x.kcal,eiweiss:x.eiweiss,ampel:x.ampel,kh:x.kh,fett:x.fett,ballast:x.ballast});renderPending();toast(`${x.name} hinzugefügt (${pending.items.length} Positionen)`,['Zum Speichern',()=>{show('heute');$('#pending').scrollIntoView({behavior:'smooth'})}])}
+/* ---------- Deine Hebel: aus den eigenen Daten statt allgemeiner Tipps ---------- */
+function renderHebel(){const el=$('#hebel');if(!el)return;const agg={};let days=0;
+  for(let i=0;i<14;i++){const d=S.days[addD(today(),-i)];if(!d||!(d.meals||[]).length)continue;days++;for(const m of d.meals)for(const it of m.items){const k=fKey(it.name);const a=agg[k]||(agg[k]={name:it.name,kcal:0,n:0,ampel:amp(it.ampel)});a.kcal+=+it.kcal||0;a.n++}}
+  if(days<2){el.innerHTML='<h2>Deine Hebel</h2><p class="empty">Sobald du zwei, drei Tage einträgst, zeigt dir die App hier, was bei dir am meisten Kalorien bringt, was dich am günstigsten mit Eiweiß versorgt und was heute noch passt.</p>';return}
+  const L=foodList().filter(x=>x.n>0),byK=Object.fromEntries(L.map(x=>[x.k,x])),btn=x=>x&&byK[x.k||fKey(x.name)]?`<button class="add" data-hfood="${esc(x.k||fKey(x.name))}" aria-label="${esc(x.name)} eintragen">+</button>`:'';
+  const top=Object.values(agg).sort((a,b)=>b.kcal-a.kcal).slice(0,3);
+  const prot=L.filter(x=>x.eiweiss>=8&&x.kcal>0).sort((a,b)=>b.eiweiss/b.kcal-a.eiweiss/a.kcal).slice(0,3);
+  const r=dayTot(day(today())),restK=goal()-r.tot,restP=Math.max(0,pGoal()-r.prot);
+  const fit=restK>80?L.filter(x=>x.kcal>0&&x.kcal<=restK&&amp(x.ampel)!=='rot').sort((a,b)=>(restP>15?b.eiweiss/b.kcal-a.eiweiss/a.kcal:b.n-a.n)).slice(0,3):[];
+  const row=(x,sub,nb)=>`<div class="hrow"><div><b>${esc(x.name)}</b><small>${sub}</small></div>${nb?'':btn(x)}</div>`;
+  el.innerHTML=`<h2>Deine Hebel <small class="note" style="font-weight:600">letzte 14 Tage</small></h2>
+   <h3 class="hh">Größte Kalorienquellen</h3>${top.map(x=>row(x,`<i class="dot ${x.ampel}"></i>${fmt(x.kcal)} kcal in ${x.n}× · Ø ${fmt(x.kcal/days)} kcal pro Tag${x.ampel==='rot'?' – hier sparst du am meisten':''}`,1)).join('')}
+   <h3 class="hh">Dein bestes Eiweiß pro Kalorie</h3>${prot.length?prot.map(x=>row(x,`${fmt(x.eiweiss)} g Eiweiß für ${fmt(x.kcal)} kcal · ${fmt(x.eiweiss/x.kcal*100)} g pro 100 kcal`)).join(''):'<p class="note" style="margin:0">Noch nichts mit viel Eiweiß in deiner Liste.</p>'}
+   <h3 class="hh">Passt heute noch</h3>${restK<=80?'<p class="note" style="margin:0">Tagesziel erreicht.</p>':`<p class="note" style="margin:0 0 4px">Noch ${fmt(restK)} kcal und ${fmt(restP)} g Eiweiß offen.</p>`+(fit.length?fit.map(x=>row(x,`${fmt(x.kcal)} kcal · ${fmt(x.eiweiss)} g Eiweiß`)).join(''):'<p class="note" style="margin:0">Nichts aus deiner Liste passt mehr rein.</p>')}`}
+$('#hebel').addEventListener('click',e=>{const b=e.target.closest('[data-hfood]');if(!b)return;const x=foodList().find(f=>f.k===b.dataset.hfood);if(x)addFood(x)});
 $('#programs').addEventListener('click',e=>{const b=e.target.closest('[data-prog]');if(b)startProg(b.dataset.prog)});
 $('#timer').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b||!TM)return;const v=b.dataset.tm;
   if(v==='stop')stopProg();else if(v==='skip')nextStep();else if(TM.left===null){TM.left=TM.end-Date.now();b.textContent='Weiter'}else{TM.end=Date.now()+TM.left;TM.left=null;b.textContent='Pause'}});

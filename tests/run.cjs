@@ -151,8 +151,9 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok((await page.inputValue('#pending [data-f=kcal]')) === '212', 'kcal nicht aus Makros berechnet');
     await saveMeal(); await tab('essen'); ok((await page.textContent('#foods')).includes('20 g Eiweiß · 15 g KH · 8 g Fett'), 'Makros nicht gespeichert');
   });
-  await test('Keine eingebaute Lebensmittel-Datenbank', async () => {
+  await test('Keine eingebaute Lebensmittel-Datenbank, Hebel statt allgemeiner Tipps', async () => {
     await fresh(); await tab('essen'); ok((await page.textContent('#foods')).includes('Noch leer'), 'Liste ist nicht leer');
+    ok((await page.textContent('#hebel')).includes('Deine Hebel'), 'Hebel-Karte fehlt');
   });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');

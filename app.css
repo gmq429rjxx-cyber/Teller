@@ -307,3 +307,7 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .mact{display:grid;grid-template-columns:36px 36px;align-content:start}
 .dl2{font-size:13px;color:var(--mute);display:grid;gap:4px}.hm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:4px;align-items:center}.hm span{font-size:13px}
 #dayCard.miss{border:2px solid var(--gelb)}#dayCard .fs{color:var(--ink)}#dayCard.miss .fs{color:var(--gelb);font-weight:700}
+.pos{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;gap:8px;background:var(--bg)}
+.pos1{display:flex;gap:6px}.pos1 input{font-weight:600}
+.pos2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:6px}.pos3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pos label{display:grid;gap:3px;font-size:12px;color:var(--mute)}.pos input,.pos select{min-height:40px;padding:8px;font-size:16px}.pos3 input{text-align:center}

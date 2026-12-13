@@ -53,7 +53,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
   await test('Foto schätzen über API-Key (abgefangen)', async () => {
     await fresh(); await setKey();
     await page.fill('#desc', 'Testessen'); await page.setInputFiles('#photo', {name:'a.png', mimeType:'image/png', buffer:TINY_PNG});
-    await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .prow[data-i]');
+    await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]');
     ok(lastAsk && lastAsk.messages[0].content.some(c => c.type === 'image'), 'Foto nicht an Claude geschickt');
     await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '600', 'geschätzte kcal fehlen');
   });
@@ -99,7 +99,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
 
   await test('Eigene Liste lernt und rechnet Texte um: Skyr 300 g und 2 Eier', async () => {
     await fresh(); await setKey(); reply = {items:[{name:'Skyr natur', menge:'150 g', kcal:95, eiweiss:16, kh:6, fett:0, ballast:0, ampel:'gruen'},{name:'Eier gekocht', menge:'2 Stück', kcal:155, eiweiss:13, kh:1, fett:11, ballast:0, ampel:'gruen'}], tipp:''};
-    await page.fill('#desc', 'Skyr und Eier'); await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .prow[data-i]'); await saveMeal(); reply = MEAL;
+    await page.fill('#desc', 'Skyr und Eier'); await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]'); await saveMeal(); reply = MEAL;
     ok((await page.textContent('#kcalBig')).trim() === '250', 'Lernen fehlgeschlagen');
     await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
     const k = await page.$$eval('#pending [data-f=kcal]', a => a.map(x => +x.value)); ok(k[0] === 190 && k[1] === 155, 'Werte falsch: ' + k);
@@ -125,7 +125,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
   await test('Plus-Knopf: Foto direkt schätzen', async () => {
     await fresh(); await setKey(); await tab('training');
     await page.setInputFiles('#camIn', {name:'p.png', mimeType:'image/png', buffer:TINY_PNG});
-    await page.waitForSelector('#pending:not([hidden]) .prow[data-i]'); ok(await page.isVisible('#t-heute'), 'nicht zu Heute gewechselt');
+    await page.waitForSelector('#pending:not([hidden]) .pos[data-i]'); ok(await page.isVisible('#t-heute'), 'nicht zu Heute gewechselt');
   });
   await test('Speisekarte im Essen-Tab und Wochenabschluss unter Statistik', async () => {
     await fresh(); await setKey(); reply = {woche:'', tage:[{tag:['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][new Date().getDay()], gerichte:[{name:'Poulet mit Gemüse', ampel:'gruen', kcal_klein:450, eiweiss_klein:35, kcal_gross:620, eiweiss_gross:48}], beste:0, portion:'klein', tipp:''}]};
@@ -142,6 +142,12 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await page.reload(); await page.waitForTimeout(800); const sum = await page.textContent('#dSum');
     ok(sum.includes('89,4 kg') && sum.includes('7 h 25 min') && sum.includes('Schlaf 82') && sum.includes('Stress 31'), 'Werte nicht gespeichert: ' + sum);
     ok(!(await page.evaluate(() => document.querySelector('#dayCard').open)), 'Karte bleibt offen, obwohl alles da ist');
+  });
+  await test('Von Hand mit Eiweiß, KH, Fett und Ballaststoffen', async () => {
+    await fresh(); await page.fill('#desc', 'Proteinriegel'); await page.click('#manual');
+    for (const [f, v] of [['eiweiss','20'],['kh','15'],['fett','8'],['ballast','5']]) await page.fill(`#pending [data-f=${f}]`, v);
+    ok((await page.inputValue('#pending [data-f=kcal]')) === '212', 'kcal nicht aus Makros berechnet');
+    await saveMeal(); await tab('essen'); ok((await page.textContent('#foods')).includes('20 g Eiweiß · 15 g KH · 8 g Fett'), 'Makros nicht gespeichert');
   });
   await test('Keine eingebaute Lebensmittel-Datenbank', async () => {
     await fresh(); await tab('essen'); ok((await page.textContent('#foods')).includes('Noch leer'), 'Liste ist nicht leer');

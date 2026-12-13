@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-4';
+const APP_VERSION='2026.12.13-5';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -179,8 +179,11 @@ function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.i
   el.innerHTML=`<h3><span>${pending.editId?'Mahlzeit bearbeiten':'Prüfen &amp; speichern'}</span><span class="num" id="pTot"></span></h3>
   <div class="pmeta"><select data-p="slot" aria-label="Mahlzeit">${SLOTS.map(([k,l])=>`<option value="${k}"${pending.slot===k?' selected':''}>${l}</option>`).join('')}</select><textarea data-p="text" placeholder="Beschreibung oder Korrektur für Claude, z.B. nur halbe Portion, ohne Sauce, dazu 1 Apfel">${esc(pending.text||'')}</textarea></div>
   <p class="note" id="pMac" style="margin:-4px 0 10px"></p>
-  <div class="prow head"><span>Position</span><span>kcal</span><span class="pe">Eiweiß g</span><span>Ampel</span><span></span></div>
-  ${pending.items.map((it,i)=>`<div class="prow" data-i="${i}"><input data-f="name" value="${esc(it.name)}" placeholder="z.B. Schinkenweckerl" aria-label="Position"><input data-f="kcal" inputmode="numeric" value="${it.kcal}" aria-label="kcal"><input class="pe" data-f="eiweiss" inputmode="numeric" value="${it.eiweiss}" aria-label="Eiweiß in g"><select data-f="ampel" aria-label="Ampel">${Object.entries(AMP).map(([k,l])=>`<option value="${k}"${it.ampel===k?' selected':''}>${l}</option>`).join('')}</select><button class="x" data-rm="${i}" aria-label="Position entfernen">×</button></div>`).join('')}
+  ${pending.items.map((it,i)=>{const v=x=>x==null?'':esc(String(x).replace('.',','));return `<div class="pos" data-i="${i}">
+   <div class="pos1"><input data-f="name" value="${esc(it.name)}" placeholder="z.B. Skyr natur" aria-label="Position"><button class="x" data-rm="${i}" aria-label="Position entfernen">×</button></div>
+   <div class="pos2"><label>Menge<input data-f="menge" value="${esc(it.menge||'')}" placeholder="z.B. 150 g"></label><label>kcal<input data-f="kcal" inputmode="numeric" value="${v(it.kcal)}" placeholder="0"></label><label>Ampel<select data-f="ampel">${Object.entries(AMP).map(([k,l])=>`<option value="${k}"${amp(it.ampel)===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+   <div class="pos3"><label>Eiweiß g<input data-f="eiweiss" inputmode="decimal" value="${v(it.eiweiss)}" placeholder="–"></label><label>KH g<input data-f="kh" inputmode="decimal" value="${v(it.kh)}" placeholder="–"></label><label>Fett g<input data-f="fett" inputmode="decimal" value="${v(it.fett)}" placeholder="–"></label><label>Ballast g<input data-f="ballast" inputmode="decimal" value="${v(it.ballast)}" placeholder="–"></label></div></div>`}).join('')}
+  <p class="note" style="margin:0 0 8px">Werte von der Packung? Einfach eintragen. Lässt du kcal leer, rechnet die App sie aus Eiweiß, KH und Fett.</p>
   ${pending.abgleich?`<p class="tip abg"><b>Abgleich Speiseplan:</b> ${esc(pending.abgleich)}</p>`:''}${noDrink(pending.tipp)?`<p class="tip">${esc(noDrink(pending.tipp))}</p>`:''}
   <div id="pCon"></div>
   <div class="row"><button class="ghost" data-act="add">+ Zeile</button><button class="ghost" data-act="recalc">Neu rechnen</button><span class="sp"></span><button class="ghost" data-act="cancel">${pending.editId?'Abbrechen':'Verwerfen'}</button><button class="pri" data-act="save">Speichern</button></div>`;pTot()}
@@ -823,7 +826,9 @@ $('#manual').onclick=async()=>{const text=$('#desc').value.trim();const thumbs=a
   let items=[{name:text.slice(0,80),menge:'',kcal:0,eiweiss:0,ampel:'gelb'}];
   if(text){const r=localParse(text);if(r.items.length){items=r.items.concat(r.miss.map(x=>({name:x.slice(0,80),menge:'',kcal:0,eiweiss:0,ampel:'gelb'})));if(r.miss.length)toast('Nicht erkannt: '+r.miss.join(', ')+(sample?' – „Neu rechnen“ fragt Claude':' – kcal bitte selbst eintragen'))}}
   pending={slot:selSlot(),text,thumb,thumbs,items,tipp:''};renderPending();const z=[...$$('#pending [data-f=kcal]')].find(x=>!+x.value)||$('#pending input');if(z)z.focus()};
-$('#pending').addEventListener('input',e=>{if(pending&&pending.nach)return;if(pending&&e.target.dataset.p==='text'){pending.text=e.target.value;return}const r=e.target.closest('[data-i]');if(!r||!pending)return;pending.items[+r.dataset.i][e.target.dataset.f]=e.target.value;pTot()});
+$('#pending').addEventListener('input',e=>{if(pending&&pending.nach)return;if(pending&&e.target.dataset.p==='text'){pending.text=e.target.value;return}const r=e.target.closest('[data-i]');if(!r||!pending)return;const it=pending.items[+r.dataset.i],f=e.target.dataset.f;it[f]=e.target.value;
+  if(f==='kcal')it._auto=!String(e.target.value).trim();else if(['eiweiss','kh','fett'].includes(f)&&(it._auto||!(+it.kcal))){it._auto=true;const k=Math.round((num(it.eiweiss)||0)*4+(num(it.kh)||0)*4+(num(it.fett)||0)*9);it.kcal=k||'';const kc=r.querySelector('[data-f=kcal]');if(kc)kc.value=k||''}
+  pTot()});
 $('#pending').addEventListener('change',e=>{if(pending&&pending.nach){const r=e.target.closest('[data-i]');if(!r)return;const it=pending.items[+r.dataset.i];if(e.target.dataset.f==='sel')it.sel=e.target.checked;else if(e.target.dataset.f==='f')it.f=+e.target.value;r.querySelector('.nk').textContent=fmt((+it.kcal||0)*(+it.f||1));pTot();return}if(pending&&e.target.dataset.p==='slot'){pending.slot=e.target.value;return}const r=e.target.closest('[data-i]');if(r&&pending)pending.items[+r.dataset.i][e.target.dataset.f]=e.target.value});
 $('#pending').addEventListener('click',e=>{if(!pending)return;const rm=e.target.closest('[data-rm]'),a=e.target.closest('[data-act]');
   if(rm){pending.items.splice(+rm.dataset.rm,1);if(!pending.items.length)pending.items.push({name:'',menge:'',kcal:0,eiweiss:0,ampel:'gelb'});renderPending()}

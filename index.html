@@ -51,10 +51,11 @@
     <p class="note">Gewicht von heute früh, Schlaf von der Nacht davor. Stress, Schritte und Energie gehören zum Vortag (<span id="dPrevLbl"></span>) – so, wie die Uhr sie vollständig zeigt.</p>
   </details>
   <div class="card" id="kToday" hidden></div>
-  <div class="card">
-    <h2>Mahlzeit eintragen</h2>
+  <div class="card mlist" id="meals"></div>
+  <div class="card" id="entry" hidden>
+    <div class="enth"><h2 id="entryTitle">Mahlzeit eintragen</h2><button class="x" id="entryX" aria-label="Schließen">×</button></div>
     <div class="chips" id="slots"></div>
-    <textarea id="desc" placeholder="Was hast du gegessen? z.B. Leberkässemmel mit Senf, Cola 0,5 l"></textarea>
+    <textarea id="desc" placeholder="Was hast du gegessen? z.B. Skyr 200 g mit Beeren, oder Foto"></textarea>
     <div class="row">
       <label class="photo">Foto<input type="file" id="photo" accept="image/*" multiple></label>
       <span id="prev" aria-label="Fotos"></span>
@@ -67,7 +68,6 @@
     <p class="note" id="aiNote"></p>
   </div>
   <div class="card" id="pending" hidden></div>
-  <details class="card fold" id="mealsCard" open><summary><h2>Gegessen</h2><span class="fs" id="mealsSum"></span></summary><div id="meals"></div></details>
   <div class="card" id="nutri"></div>
   <div class="card water">
     <div class="wrow"><b>Wasser</b><span class="num" id="wTxt">0 / 2,0 l</span><span class="sp"></span><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">−</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ 0,25</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ 0,5</button></div>

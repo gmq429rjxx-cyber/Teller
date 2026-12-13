@@ -33,6 +33,7 @@ async function fresh(){
 }
 const tab = async t => { await page.click(t === 'profil' ? '#goProfil' : `nav.tabs [data-tab="${t}"]`); await page.waitForTimeout(200); };
 async function setKey(){ await tab('profil'); await page.fill('#ai-key', 'sk-ant-test-0000'); await page.click('#ai-save'); await page.waitForTimeout(200); await tab('heute'); }
+async function openEntry(){ if (await page.isHidden('#entry')) { await page.click('[data-addslot="arbeit"]'); await page.waitForTimeout(150); } }
 async function saveMeal(){ await page.click('#pending [data-act=save]'); await page.waitForTimeout(300); if (await page.$('[data-pl="1"]')) { await page.click('[data-pl="1"]'); await page.waitForTimeout(300); } }
 
 (async () => {
@@ -44,7 +45,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok((await page.textContent('#aiNote')).includes('API-Key'), 'Hinweis auf API-Key fehlt');
   });
   await test('Mahlzeit von Hand eintragen bleibt nach Neustart', async () => {
-    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual');
+    await fresh(); await openEntry(); await page.fill('#desc', 'Apfel'); await page.click('#manual');
     await page.fill('#pending [data-f=kcal]', '80'); await saveMeal();
     ok((await page.textContent('#kcalBig')).trim() === '80', 'kcal nicht gezählt');
     await page.reload(); await page.waitForTimeout(800);
@@ -52,7 +53,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
   });
   await test('Foto schätzen über API-Key (abgefangen)', async () => {
     await fresh(); await setKey();
-    await page.fill('#desc', 'Testessen'); await page.setInputFiles('#photo', {name:'a.png', mimeType:'image/png', buffer:TINY_PNG});
+    await openEntry(); await page.fill('#desc', 'Testessen'); await openEntry(); await page.setInputFiles('#photo', {name:'a.png', mimeType:'image/png', buffer:TINY_PNG});
     await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]');
     ok(lastAsk && lastAsk.messages[0].content.some(c => c.type === 'image'), 'Foto nicht an Claude geschickt');
     await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '600', 'geschätzte kcal fehlen');
@@ -64,7 +65,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok((await page.textContent('#aiState')).includes('Noch kein Key'), 'Key nicht entfernt');
   });
   await test('Verschlüsseltes Backup und Wiederherstellen', async () => {
-    await fresh(); await page.fill('#desc', 'Banane'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '105'); await saveMeal();
+    await fresh(); await openEntry(); await page.fill('#desc', 'Banane'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '105'); await saveMeal();
     await tab('profil'); await page.click('#bkBtn');
     await page.fill('#bk1', 'geheim1234'); await page.fill('#bk2', 'geheim1234'); await page.click('#bkF [type=submit]');
     await page.waitForSelector('#bkSave', {timeout:20000});
@@ -81,7 +82,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(await page.isVisible('#updGo'), 'kein Update-Banner'); fakeVersion = null;
   });
   await test('Alle Daten löschen', async () => {
-    await fresh(); await page.fill('#desc', 'Brot'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '110'); await saveMeal();
+    await fresh(); await openEntry(); await page.fill('#desc', 'Brot'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '110'); await saveMeal();
     await tab('profil'); await page.click('#wipeGo'); await page.click('#wpYes'); await page.waitForTimeout(1200);
     ok((await page.textContent('#kcalBig')).trim() === '0', 'Daten nicht gelöscht');
   });
@@ -99,17 +100,17 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
 
   await test('Eigene Liste lernt und rechnet Texte um: Skyr 300 g und 2 Eier', async () => {
     await fresh(); await setKey(); reply = {items:[{name:'Skyr natur', menge:'150 g', kcal:95, eiweiss:16, kh:6, fett:0, ballast:0, ampel:'gruen'},{name:'Eier gekocht', menge:'2 Stück', kcal:155, eiweiss:13, kh:1, fett:11, ballast:0, ampel:'gruen'}], tipp:''};
-    await page.fill('#desc', 'Skyr und Eier'); await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]'); await saveMeal(); reply = MEAL;
+    await openEntry(); await page.fill('#desc', 'Skyr und Eier'); await page.click('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]'); await saveMeal(); reply = MEAL;
     ok((await page.textContent('#kcalBig')).trim() === '250', 'Lernen fehlgeschlagen');
-    await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
+    await openEntry(); await page.fill('#desc', 'Skyr natur 300 g, Eier gekocht 2 Stück'); await page.click('#manual'); await page.waitForTimeout(200);
     const k = await page.$$eval('#pending [data-f=kcal]', a => a.map(x => +x.value)); ok(k[0] === 190 && k[1] === 155, 'Werte falsch: ' + k);
     await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '595', 'Summe falsch');
   });
   await test('Favorit merken und mit einem Tipp eintragen', async () => {
-    await fresh(); await page.fill('#desc', 'Apfel'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '80'); await saveMeal();
-    await page.click('#meals [data-fav]'); await page.waitForTimeout(200); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit fehlt');
+    await fresh(); await openEntry(); await page.fill('#desc', 'Apfel'); await page.click('#manual'); await page.fill('#pending [data-f=kcal]', '80'); await saveMeal();
+    await page.click('#meals [data-fav]'); await page.waitForTimeout(200); await openEntry(); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit fehlt');
     await page.click('#quick [data-q^="f:"]'); await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '160', 'Favorit nicht eingetragen');
-    await page.reload(); await page.waitForTimeout(800); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit nach Neustart weg');
+    await page.reload(); await page.waitForTimeout(800); await openEntry(); ok(await page.isVisible('#quick [data-q^="f:"]'), 'Favorit nach Neustart weg');
   });
   await test('Krafttraining: Sätze loggen und zuletzt-Werte sehen', async () => {
     await fresh(); await tab('training'); await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
@@ -146,7 +147,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(prev && prev.stress === 31 && prev.sleepS === 82 && !prev.weight, 'Werte nicht beim Vortag gespeichert');
   });
   await test('Von Hand mit Eiweiß, KH, Fett und Ballaststoffen', async () => {
-    await fresh(); await page.fill('#desc', 'Proteinriegel'); await page.click('#manual');
+    await fresh(); await openEntry(); await page.fill('#desc', 'Proteinriegel'); await page.click('#manual');
     for (const [f, v] of [['eiweiss','20'],['kh','15'],['fett','8'],['ballast','5']]) await page.fill(`#pending [data-f=${f}]`, v);
     ok((await page.inputValue('#pending [data-f=kcal]')) === '212', 'kcal nicht aus Makros berechnet');
     await saveMeal(); await tab('essen'); ok((await page.textContent('#foods')).includes('20 g Eiweiß · 15 g KH · 8 g Fett'), 'Makros nicht gespeichert');
@@ -163,11 +164,11 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('auswertung'); ok((await page.textContent('#stats')).includes('-2,1 kg'), 'seit Start fehlt');
   });
   await test('Anteilig: Whey 50 g gelernt, 25 g halbiert', async () => {
-    await fresh(); await page.fill('#desc', 'Whey Protein 50 g'); await page.click('#manual');
+    await fresh(); await openEntry(); await page.fill('#desc', 'Whey Protein 50 g'); await page.click('#manual');
     ok((await page.inputValue('#pending [data-f=name]')) === 'Whey Protein' && (await page.inputValue('#pending [data-f=menge]')) === '50 g', 'Menge nicht getrennt');
     for (const [f, v] of [['eiweiss','40'],['kh','0,2'],['fett','0,5']]) await page.fill(`#pending [data-f=${f}]`, v);
     await saveMeal();
-    await page.fill('#desc', 'Whey Protein 25 g'); await page.click('#manual');
+    await openEntry(); await page.fill('#desc', 'Whey Protein 25 g'); await page.click('#manual');
     const g = async f => page.inputValue(`#pending [data-f=${f}]`);
     ok(await g('eiweiss') === '20' && await g('kh') === '0,1' && await g('fett') === '0,3', 'nicht anteilig: ' + [await g('eiweiss'), await g('kh'), await g('fett'), await g('kcal')]);
     await page.fill('#pending [data-f=menge]', '75 g'); ok(await g('eiweiss') === '60', 'Menge ändern rechnet nicht neu');

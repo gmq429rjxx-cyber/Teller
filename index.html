@@ -52,22 +52,6 @@
   </details>
   <div class="card" id="kToday" hidden></div>
   <div class="card mlist" id="meals"></div>
-  <div class="card" id="entry" hidden>
-    <div class="enth"><h2 id="entryTitle">Mahlzeit eintragen</h2><button class="x" id="entryX" aria-label="Schließen">×</button></div>
-    <div class="chips" id="slots"></div>
-    <textarea id="desc" placeholder="Was hast du gegessen? z.B. Skyr 200 g mit Beeren, oder Foto"></textarea>
-    <div class="row">
-      <label class="photo">Foto<input type="file" id="photo" accept="image/*" multiple></label>
-      <span id="prev" aria-label="Fotos"></span>
-      <span class="sp"></span>
-      <button class="ghost" id="manual">Eintragen</button>
-      <button class="pri" id="analyze">kcal schätzen</button>
-    </div>
-    <div class="quick" id="quick"></div>
-    <p class="status" id="status"></p>
-    <p class="note" id="aiNote"></p>
-  </div>
-  <div class="card" id="pending" hidden></div>
   <div class="card" id="nutri"></div>
   <div class="card water">
     <div class="wrow"><b>Wasser</b><span class="num" id="wTxt">0 / 2,0 l</span><span class="sp"></span><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">−</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ 0,25</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ 0,5</button></div>
@@ -193,6 +177,24 @@
 <div id="plaus" hidden></div>
 <div id="toast" role="status"></div>
 
+<div class="sheet" id="sheet" hidden><div class="sheetbg" data-close></div><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+  <div id="entry">
+    <div class="enth"><h2 id="entryTitle">Mahlzeit eintragen</h2><button class="x" id="entryX" aria-label="Schließen">×</button></div>
+    <div class="chips" id="slots"></div>
+    <textarea id="desc" placeholder="Was hast du gegessen? z.B. Skyr 200 g mit Beeren, oder Foto"></textarea>
+    <div class="row">
+      <label class="photo">Foto<input type="file" id="photo" accept="image/*" multiple></label>
+      <span id="prev" aria-label="Fotos"></span>
+      <span class="sp"></span>
+      <button class="ghost" id="manual">Eintragen</button>
+      <button class="pri" id="analyze">kcal schätzen</button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <p class="status" id="status"></p>
+    <p class="note" id="aiNote"></p>
+  </div>
+  <div id="pending" hidden></div>
+</div></div>
 <div class="tabbar"><nav class="tabs" role="tablist" aria-label="Bereiche"><button role="tab" class="tab" data-tab="heute" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg><span>Heute</span></button><button role="tab" class="tab" data-tab="auswertung" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Statistik</span></button><button class="tab tab-add" id="plusBtn" aria-label="Essen fotografieren"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button role="tab" class="tab" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button><button role="tab" class="tab" data-tab="essen" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-1.5-2-5-2.4-6.5.5C4 10.4 5.6 16 8 19c1.3 1.6 2.6 1.6 4 .8 1.4.8 2.7.8 4-.8 2.4-3 4-8.6 2.5-11.5C17 4.6 13.5 5 12 7z"/><path d="M12 7c0-2 .8-3.3 2.2-4"/></svg><span>Essen</span></button></nav></div>
 <input type="file" id="camIn" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
 <script src="app.js"></script>

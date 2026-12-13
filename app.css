@@ -325,3 +325,14 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .mbody{grid-column:1/-1;padding:0 0 8px}.mbody .meal:first-child{border-top:1px solid var(--line)}
 .enth{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.enth h2{margin:0}
 html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));scroll-padding-top:12px}
+/* Blatt von unten für Eintragen und Prüfen */
+.sheet{position:fixed;inset:0;z-index:40}.sheet[hidden]{display:none}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
+.sheetbox{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s ease;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+.sheetbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet.on .sheetbg{opacity:1}.sheet.on .sheetbox{transform:none}
+#entry[hidden],#pending[hidden]{display:none}#sheet #pending{border:0;padding:0;margin:0;background:none}
+#slots{display:none}
+body.noscroll{overflow:hidden}
+#plaus{z-index:50}#toast{z-index:60}
+@media (prefers-reduced-motion:reduce){.sheetbox,.sheetbg{transition:none}}

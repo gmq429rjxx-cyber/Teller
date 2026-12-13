@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-14';
+const APP_VERSION='2026.12.13-15';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -180,7 +180,10 @@ function renderMeals(){const d=day(date),dt=dayTot(d),g=goal();
   const W=d.workouts||[],wmin=W.reduce((a,w)=>a+(+w.min||0),0),wk=W.reduce((a,w)=>a+(+w.kcal||0),0);
   rows.push(`<div class="mrow tr"><button class="mhead" data-goto="training"><span class="mpic mic">${MICON.training}</span><span class="mt"><b>Training</b><small>${W.length?esc(W.map(w=>w.p==='kraft'?w.name:w.p==='ext'?(w.name||'Training'):(PROGS.find(p=>p.id===w.p)||{name:'Training'}).name).join(', '))+` · ${wmin} min${wk?' · '+fmt(wk)+' kcal':''}`:'heute noch keins'}</small></span></button><button class="madd" data-goto="training" aria-label="Training starten">+</button></div>`);
   $('#meals').innerHTML=rows.join('')}
-function openEntry(k){const r=$(`#slots input[value="${k}"]`);if(r)r.checked=true;$('#entry').hidden=false;$('#entryTitle').textContent=(SLN[k]||'Mahlzeit')+' eintragen';renderQuick();$('#entry').scrollIntoView({behavior:'smooth',block:'start'})}
+/* Eintragen als Blatt von unten: Formular oder „Prüfen & speichern“, nie dauerhaft unter der Liste */
+function sheetOpen(){const sh=$('#sheet');if(sh.hidden){sh.hidden=false;document.body.classList.add('noscroll');requestAnimationFrame(()=>sh.classList.add('on'))}}
+function closeSheet(){const sh=$('#sheet');sh.classList.remove('on');sh.hidden=true;document.body.classList.remove('noscroll');pending=null;$('#pending').hidden=true;$('#pending').innerHTML='';resetForm()}
+function openEntry(k){const r=$(`#slots input[value="${k}"]`);if(r)r.checked=true;pending=null;$('#pending').hidden=true;$('#entry').hidden=false;$('#entryTitle').textContent=(SLN[k]||'Mahlzeit')+' eintragen';renderQuick();sheetOpen();$('.sheetbox').scrollTop=0}
 const WG=2000;
 function renderWater(){const ml=+day(date).water||0,pc=Math.min(100,ml/WG*100);$('#wTxt').textContent=(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')+' / 2,0 l';$('#wFill').style.width=pc.toFixed(1)+'%';
   const h=new Date().getHours(),soll=date===today()?Math.max(0,Math.min(WG,(h-7)/10*WG)):WG;$('#wNote').textContent=ml>=WG?'Tagesziel erreicht.':date===today()&&ml<soll-250?`Laut Uhrzeit wären jetzt ca. ${(Math.round(soll/250)*0.25).toFixed(2).replace('.',',')} l gut – noch ${Math.ceil((soll-ml)/250)} Glas.`:`Noch ${Math.ceil((WG-ml)/250)} Glas bis 2 l.`}
@@ -194,7 +197,7 @@ function fillDay(){renderWater();const d=day(date),p=day(addD(date,-1)),miss=[];
   for(const [id,f] of DF){const el=$('#'+id),v=(prevOf(f)?p:d)[f];if(document.activeElement!==el)el.value=v==null?'':String(v).replace('.',',')}
   const sh=$('#dSleepH'),sm=$('#dSleepM');if(document.activeElement!==sh&&document.activeElement!==sm){const t=p.sleepH?Math.round(p.sleepH*60):null;sh.value=t==null?'':Math.floor(t/60);sm.value=t==null?'':t%60}}
 function clean(i){return{name:String(i.name||'').trim().slice(0,80),menge:String(i.menge||'').slice(0,40),kcal:Math.max(0,Math.min(5000,Math.round(num(i.kcal)||0))),eiweiss:r1(i.eiweiss,300),kh:nn(i.kh,500),fett:nn(i.fett,300),ballast:nn(i.ballast,100),ampel:amp(i.ampel)}}
-function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.innerHTML='';return}if(pending.nach){renderNach();return}el.hidden=false;
+function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.innerHTML='';$('#entry').hidden=false;return}$('#entry').hidden=true;sheetOpen();if(pending.nach){renderNach();return}el.hidden=false;
   el.innerHTML=`<h3><span>${pending.editId?'Mahlzeit bearbeiten':'Prüfen &amp; speichern'}</span><span class="num" id="pTot"></span></h3>
   <div class="pmeta"><select data-p="slot" aria-label="Mahlzeit">${SLOTS.map(([k,l])=>`<option value="${k}"${pending.slot===k?' selected':''}>${l}</option>`).join('')}</select><textarea data-p="text" placeholder="Beschreibung oder Korrektur für Claude, z.B. nur halbe Portion, ohne Sauce, dazu 1 Apfel">${esc(pending.text||'')}</textarea></div>
   <p class="note" id="pMac" style="margin:-4px 0 10px"></p>
@@ -216,7 +219,7 @@ async function savePending(){const P=pending,items=pending.nach?nachItems():pend
   const t=new Date(),dd=pending.date||date,base={slot:pending.slot,text:String(pending.text||'').slice(0,300),thumb:(pending.thumbs&&pending.thumbs[0])||pending.thumb||'',thumbs:(pending.thumbs&&pending.thumbs.length>1)?pending.thumbs.slice(0,4):undefined,items,tipp:pending.tipp||'',abgleich:pending.abgleich||''},D=day(dd);
   if(pending.editId){const i=D.meals.findIndex(m=>m.id===pending.editId);if(i>=0)D.meals[i]={...D.meals[i],...base,edited:Date.now()};else D.meals.push({id:pending.editId,time:t.toTimeString().slice(0,5),...base})}
   else{D.meals.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),time:t.toTimeString().slice(0,5),...base});if(!pending.nach)learnFoods(items,dd,true,base.text)}
-  const was=!!pending.editId,na=!!pending.nach;OPEN[base.slot]=true;if(!was)$('#entry').hidden=true;saveDay(dd);pending=null;if(!was&&!na)resetForm();if(typeof wBlock==='function')wBlock(900);renderPending();renderDyn();toast(was?'Änderung gespeichert':na?'2. Portion gespeichert':'Gespeichert')}
+  const was=!!pending.editId,na=!!pending.nach;OPEN[base.slot]=true;saveDay(dd);pending=null;if(!was&&!na)resetForm();if(typeof wBlock==='function')wBlock(900);closeSheet();renderDyn();toast(was?'Änderung gespeichert':na?'2. Portion gespeichert':'Gespeichert')}
 async function decodeImg(file){if(file.size>40e6)throw{message:'Foto ist zu groß (über 40 MB).'};
   if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){try{return await createImageBitmap(file)}catch(e2){}}}
   const url=URL.createObjectURL(file);try{const i=new Image();i.decoding='async';i.src=url;if(i.decode)await i.decode();else await new Promise((res,rej)=>{i.onload=res;i.onerror=rej});return i}catch(e){throw{message:'Bild konnte nicht gelesen werden'}}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}}
@@ -843,11 +846,11 @@ $('#plCheck').addEventListener('click',e=>{const ok=e.target.closest('[data-plok
   const g=e.target.closest('[data-plgo]');if(!g)return;if(g.dataset.plgo==='p'){show('profil');refocus($('#pf-weight'));return}date=g.dataset.plgo;renderDyn();const el=$('#dWeight'),dt=el.closest('details');if(dt)dt.open=true;el.scrollIntoView({behavior:'smooth',block:'center'});refocus(el)});
 $('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
 $('#goProfil').onclick=()=>show('profil');
-$('#entryX').onclick=()=>{$('#entry').hidden=true;resetForm()};
+$('#entryX').onclick=closeSheet;$('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&$('#plaus').hidden)closeSheet()});
 $('#slots').addEventListener('change',()=>{$('#entryTitle').textContent=(SLN[selSlot()]||'Mahlzeit')+' eintragen'});
 $('#plusBtn').onclick=()=>{const i=$('#camIn');i.value='';i.click()};
 $('#camIn').onchange=e=>{const f=[...e.target.files][0];e.target.value='';if(!f)return;if(tab!=='heute')show('heute');if(date!==today()){date=today();renderDyn()}
-  renderSlots();photoFiles=[f];renderPrev();if(sample){analyze()}else{toast('Foto gespeichert – beschreib kurz, was es war, und tipp „Eintragen“');$('#desc').focus()}};
+  renderSlots();openEntry(curSlot());photoFiles=[f];renderPrev();if(sample){analyze()}else{toast('Foto gespeichert – beschreib kurz, was es war, und tipp „Eintragen“');$('#desc').focus()}};
 $('#prevD').onclick=()=>{date=addD(date,-1);renderDyn()};
 $('#nextD').onclick=()=>{if(date<today()){date=addD(date,1);renderDyn()}};
 $('#photo').onchange=e=>{const add=[...e.target.files];e.target.value='';if(!add.length)return;photoFiles=photoFiles.concat(add);if(photoFiles.length>4){photoFiles=photoFiles.slice(0,4);toast('Maximal 4 Fotos pro Mahlzeit')}renderPrev()};
@@ -865,7 +868,7 @@ $('#pending').addEventListener('input',e=>{if(pending&&pending.nach)return;if(pe
 $('#pending').addEventListener('change',e=>{if(pending&&pending.nach){const r=e.target.closest('[data-i]');if(!r)return;const it=pending.items[+r.dataset.i];if(e.target.dataset.f==='sel')it.sel=e.target.checked;else if(e.target.dataset.f==='f')it.f=+e.target.value;r.querySelector('.nk').textContent=fmt((+it.kcal||0)*(+it.f||1));pTot();return}if(pending&&e.target.dataset.p==='slot'){pending.slot=e.target.value;return}const r=e.target.closest('[data-i]');if(r&&pending)pending.items[+r.dataset.i][e.target.dataset.f]=e.target.value});
 $('#pending').addEventListener('click',e=>{if(!pending)return;const rm=e.target.closest('[data-rm]'),a=e.target.closest('[data-act]');
   if(rm){pending.items.splice(+rm.dataset.rm,1);if(!pending.items.length)pending.items.push({name:'',menge:'',kcal:0,eiweiss:0,ampel:'gelb'});renderPending()}
-  else if(a){const v=a.dataset.act;if(v==='add'){pending.items.push({name:'',menge:'',kcal:0,eiweiss:0,ampel:'gelb'});renderPending();$$('#pending [data-f=name]').pop().focus()}else if(v==='all'||v==='none'){pending.items.forEach(i=>i.sel=v==='all');renderPending()}else if(v==='fall'){pending.items.forEach(i=>{if(i.sel)i.f=+a.dataset.v});renderPending()}else if(v==='cancel'){pending=null;renderPending()}else if(v==='recalc')recalc();else if(v==='save')savePending().catch(err=>{console.error(err);toast('Speichern fehlgeschlagen: '+((err&&err.message)||err))})}});
+  else if(a){const v=a.dataset.act;if(v==='add'){pending.items.push({name:'',menge:'',kcal:0,eiweiss:0,ampel:'gelb'});renderPending();$$('#pending [data-f=name]').pop().focus()}else if(v==='all'||v==='none'){pending.items.forEach(i=>i.sel=v==='all');renderPending()}else if(v==='fall'){pending.items.forEach(i=>{if(i.sel)i.f=+a.dataset.v});renderPending()}else if(v==='cancel'){closeSheet()}else if(v==='recalc')recalc();else if(v==='save')savePending().catch(err=>{console.error(err);toast('Speichern fehlgeschlagen: '+((err&&err.message)||err))})}});
 let wLock=0,wDown=null,wDownT=0;const wBlock=ms=>{wLock=Math.max(wLock,Date.now()+ms)};for(const ev of['pointerdown','touchstart','click'])$('#pending').addEventListener(ev,()=>wBlock(900),{capture:true,passive:true});if(window.visualViewport)visualViewport.addEventListener('resize',()=>wBlock(600));$('.water').addEventListener('pointerdown',e=>{wDown=e.target.closest('[data-w]');wDownT=Date.now()});$('.water').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;if(e.detail!==0&&(Date.now()<wLock||wDown!==b||Date.now()-wDownT>1500)){e.preventDefault();e.stopPropagation();return}wDown=null;const dt=date,cur=+day(dt).water||0,nw=cur+(+b.dataset.w);if(nw>5000&&cur<=5000&&!(await plausAsk([`Damit wären es ${(nw/1000).toFixed(2).replace('.',',')} l Wasser an einem Tag – stimmt das?`])))return;const d=day(dt);if(dt!==date)return;d.water=Math.max(0,Math.min(6000,(+d.water||0)+(+b.dataset.w)));saveDay(date);renderWater()});
 $('#meals').addEventListener('click',e=>{const tg=e.target.closest('[data-toggle]');if(tg){const k=tg.dataset.toggle;if(day(date).meals.some(m=>m.slot===k)){OPEN[k]=!OPEN[k];renderMeals()}else openEntry(k);return}
   const ad=e.target.closest('[data-addslot]');if(ad){openEntry(ad.dataset.addslot);return}const gt=e.target.closest('[data-goto]');if(gt){show(gt.dataset.goto);return}

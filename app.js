@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-11';
+const APP_VERSION='2026.12.13-12';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -89,7 +89,8 @@ const fmtD=s=>new Date(s+'T12:00:00').toLocaleDateString('de-AT',{weekday:'short
 const fmt=n=>Math.round(+n||0).toLocaleString('de-AT');
 const amp=a=>AMP[a]?a:'gelb';
 const noDrink=t=>String(t||'').split(/(?<=[.;!])\s+|,\s*|\s+und\s+(?=Wasser|Limo)/).filter(x=>x.trim()&&!/limo|wasser|cola|getränk|saft|drink/i.test(x)).join(', ').replace(/,\s*([.!])/g,'$1').trim();
-const arr=a=>Array.isArray(a)?a.map(x=>String(x).slice(0,300)).slice(0,5):[];
+const cut=(v,n)=>{v=String(v||'').trim();if(v.length<=n)return v;const c=v.slice(0,n),i=c.lastIndexOf(' ');return (i>n*.6?c.slice(0,i):c).replace(/[,;:\s]+$/,'')+' …'};
+const arr=a=>Array.isArray(a)?a.map(x=>cut(x,500)).slice(0,5):[];
 
 let S={profile:{...DEF},days:{},menu:null,foods:{mine:{},hide:[],bf:0}},date=today(),tab='heute',db=null,uid=null,sample=null,canImg=false,pending=null,range=7,photoFiles=[],migrated=false,undo=null;
 
@@ -235,7 +236,7 @@ async function analyze(){const text=$('#desc').value.trim(),slot=selSlot();if(!t
     const r=await ask(aPrompt(slot,text,blobs.length),opts);
     const items=(r&&Array.isArray(r.items)?r.items:[]).map(clean).filter(i=>i.name);
     if(!items.length)throw{message:'Nichts erkannt – bitte genauer beschreiben.'};
-    pending={slot,text,thumb,thumbs,items,tipp:String((r&&r.tipp)||'').slice(0,200),abgleich:String((r&&r.abgleich)||'').slice(0,250)};renderPending();$('#pending').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    pending={slot,text,thumb,thumbs,items,tipp:cut(r&&r.tipp,500),abgleich:cut(r&&r.abgleich,500)};renderPending();$('#pending').scrollIntoView({behavior:'smooth',block:'nearest'})}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Schätzung fehlgeschlagen – bitte nochmal');}
   finally{btn.disabled=false;$('#status').textContent=''}}
 function updateAI(){$('#aiNote').textContent=!sample?'Für „kcal schätzen“ deinen Claude-API-Key unter Profil hinterlegen. Mit „Eintragen“ oder der Lebensmittel-Liste geht es auch ohne.':canImg?'Tipp: Foto plus ein paar Worte („große Portion“, „ohne Sauce“) gibt die genaueste Schätzung.':'Claude schätzt aus deiner Beschreibung. Ein Foto wird als Erinnerung gespeichert.';$('#coachBtn').disabled=!sample;$('#ideasBtn').disabled=!sample;$('#mGo').disabled=!sample}
@@ -352,11 +353,11 @@ async function readMenu(){const text=$('#mText').value.trim();if(!mFiles.length&
 Rechne jedes Gericht als kleine und als große Portion. Extrahiere alle Hauptgerichte (Suppen und Desserts nur, wenn sie das Hauptgericht sind). Schätze inkl. Beilage kcal und Eiweiß in g für die kleine Portion (meist ca. 65–75 % der großen) und die große Portion (übliche volle Portion). Ampel für eine Abnehmphase: gruen = viel Gemüse oder mageres Eiweiß, wenig Fett; gelb = ok mit kleiner Beilage; rot = frittiert, paniert, viel Sauce, Käse oder Rahm, Mehlspeise als Hauptgericht.
 Wähle pro Tag die beste Wahl und die passende Portion für ${p.sex==='w'?'eine Frau':'einen Mann'} mit Ziel ${goal()} kcal pro Tag (Mittag idealerweise 500–700 kcal), die/der viel Eiweiß braucht${p.info?` (Alltag und Vorlieben: ${String(p.info).slice(0,600)})`:''}. Große Portion nur empfehlen, wenn das Gericht grün ist und die große Portion unter 750 kcal liegt. Gib dazu einen konkreten Tipp (z.B. Salat dazu, Sauce extra, Beilage halbieren), max. 18 Wörter, Deutsch. Keine Tipps zu Getränken.
 Antworte NUR mit JSON: {"woche":"z.B. KW 48 oder Datumsbereich, sonst leer","tage":[{"tag":"Montag","gerichte":[{"name":"kurzer Name","ampel":"gruen|gelb|rot","kcal_klein":0,"eiweiss_klein":0,"kcal_gross":0,"eiweiss_gross":0,"kh_gross":0,"fett_gross":0,"ballast_gross":0}],"beste":0,"portion":"klein|gross","tipp":""}]}. "beste" ist der Index im Array gerichte. Ist es ein Wochenplan, gib jeden Wochentag als eigenen Eintrag an. Hat die Karte keine Wochentage (Restaurant, Tageskarte), gib genau einen Eintrag mit "tag":"${WD[new Date().getDay()]}" zurück. Zusätzlich auf oberster Ebene "montag":"Datum des Montags dieser Planwoche als YYYY-MM-DD, falls auf dem Plan erkennbar, sonst leer".`,imgs.length?{modelTier:'default',images:imgs}:{modelTier:'default'});
-    const tage=(r&&Array.isArray(r.tage)?r.tage:[]).slice(0,7).map(t=>{const g=(Array.isArray(t.gerichte)?t.gerichte:[]).slice(0,8).map(dish).filter(x=>x.name).map(x=>({name:x.name,ampel:x.ampel,kcal_klein:x.kk,eiweiss_klein:x.ek,kcal_gross:x.kg,eiweiss_gross:x.eg,kh_gross:x.khg,fett_gross:x.fg,ballast_gross:x.bg}));let b=Math.round(num(t.beste)??0);if(!(b>=0&&b<g.length))b=0;return{tag:String(t.tag||'').slice(0,20),gerichte:g,beste:b,portion:t.portion==='gross'?'gross':'klein',tipp:String(t.tipp||'').slice(0,200)}}).filter(t=>t.gerichte.length);
+    const tage=(r&&Array.isArray(r.tage)?r.tage:[]).slice(0,7).map(t=>{const g=(Array.isArray(t.gerichte)?t.gerichte:[]).slice(0,8).map(dish).filter(x=>x.name).map(x=>({name:x.name,ampel:x.ampel,kcal_klein:x.kk,eiweiss_klein:x.ek,kcal_gross:x.kg,eiweiss_gross:x.eg,kh_gross:x.khg,fett_gross:x.fg,ballast_gross:x.bg}));let b=Math.round(num(t.beste)??0);if(!(b>=0&&b<g.length))b=0;return{tag:String(t.tag||'').slice(0,20),gerichte:g,beste:b,portion:t.portion==='gross'?'gross':'klein',tipp:cut(t.tipp,500)}}).filter(t=>t.gerichte.length);
     if(!tage.length)throw{message:'Kein Speiseplan erkannt – Foto schärfer machen oder Text einfügen.'};
     const mo=String((r&&r.montag)||''),dw=new Date(today()+'T12:00:00').getDay();
     const tg=tage.filter(t=>dOff(t)!==undefined);const start=/^\d{4}-\d{2}-\d{2}$/.test(mo)&&new Date(mo+'T12:00:00').getDay()===1&&Math.abs(new Date(mo)-new Date(today()))<21*864e5?mo:(dw===6||dw===0)&&tg.length>1&&tg.every(t=>dOff(t)<5)?addD(isoMon(today()),7):isoMon(today());if(!tg.length)throw{message:'Keine Gerichte erkannt – Foto schärfer machen oder Text einfügen.'};
-    S.menu={date:today(),start,woche:String((r&&r.woche)||'').slice(0,40),tage:tg};persist('menu',S.menu);renderMenu();renderKToday();
+    S.menu={date:today(),start,woche:cut(r&&r.woche,500),tage:tg};persist('menu',S.menu);renderMenu();renderKToday();
     $('#mText').value='';$('#mFiles').value='';mFiles=[];$('#mCount').textContent='';toast('Speisekarte gespeichert')}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Auswerten fehlgeschlagen')}
   finally{btn.disabled=!sample;$('#mStatus').textContent=''}}
@@ -400,9 +401,9 @@ async function ideas(){if(!sample)return toast('Erst den Claude-API-Key unter Pr
 Bisher heute gegessen: ${fmt(r0.tot)} kcal, ${fmt(r0.prot)} g Eiweiß, ${fmt(r0.kh)} g KH.
 Was er in den letzten 14 Tagen bei Frühstück, Abendessen und Snacks gegessen hat (Anzahl): ${JSON.stringify(freq)}
 Schlage je 3 konkrete, einfache Ideen vor: fürs Frühstück (250–450 kcal, mind. 15 g Eiweiß, auch kalte Varianten, schnell gemacht) und fürs Abendessen (350–500 kcal, mind. 30 g Eiweiß, viel Gemüse, wenig Brot). Baue auf dem auf, was er schon gerne isst, und mache es besser. Keine Getränke-Tipps.
-Antworte NUR mit JSON: {"hinweis":"1 Satz: was er bei Frühstück und Abendessen bisher gut macht oder ändern sollte","neun":[{"name":"","zutaten":"Zutaten mit Mengen","kcal":0,"eiweiss":0,"kh":0}],"abend":[{"name":"","zutaten":"","kcal":0,"eiweiss":0,"kh":0}]}`,{modelTier:'default'});
-    const cl=a=>(Array.isArray(a)?a:[]).slice(0,4).map(x=>({name:String(x.name||'').slice(0,80),zutaten:String(x.zutaten||'').slice(0,240),kcal:nz(x.kcal,2000),eiweiss:nz(x.eiweiss,200),kh:nz(x.kh,400)})).filter(x=>x.name);
-    S.profile.ideas={date:today(),hinweis:String((r&&r.hinweis)||'').slice(0,240),neun:cl(r&&r.neun),abend:cl(r&&r.abend)};saveProfile();renderIdeas()}
+Antworte NUR mit JSON: {"hinweis":"1 kurzer Satz, max. 25 Wörter: was er bei Frühstück und Abendessen bisher gut macht oder ändern sollte","neun":[{"name":"","zutaten":"Zutaten mit Mengen","kcal":0,"eiweiss":0,"kh":0}],"abend":[{"name":"","zutaten":"","kcal":0,"eiweiss":0,"kh":0}]}`,{modelTier:'default'});
+    const cl=a=>(Array.isArray(a)?a:[]).slice(0,4).map(x=>({name:String(x.name||'').slice(0,80),zutaten:cut(x.zutaten,500),kcal:nz(x.kcal,2000),eiweiss:nz(x.eiweiss,200),kh:nz(x.kh,400)})).filter(x=>x.name);
+    S.profile.ideas={date:today(),hinweis:cut(r&&r.hinweis,500),neun:cl(r&&r.neun),abend:cl(r&&r.abend)};saveProfile();renderIdeas()}
   catch(e){toast((e&&e.message)||'Fehlgeschlagen')}finally{btn.disabled=!sample;btn.textContent='Ideen holen'}}
 async function recalc(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');const its0=pending.items.filter(i=>String(i.name||'').trim());if(!its0.length&&!pending.text.trim())return toast('Erst Positionen oder eine Beschreibung eintragen');
   const b=$('[data-act=recalc]');b.disabled=true;b.textContent='Rechne …';
@@ -412,7 +413,7 @@ ${pending.text.trim()?`Beschreibung bzw. Korrektur der Person (hat Vorrang): „
 Übernimm die Positionen, ergänze Fehlendes aus der Beschreibung, entferne was laut Beschreibung nicht gegessen wurde und passe Mengen an. Realistische Portionen (österreichische Küche). Ampel für eine Abnehmphase: gruen = niedrige Energiedichte, eiweiß- oder ballaststoffreich; gelb = in Maßen ok (Brot, Beilagen, Käse, Nüsse); rot = Frittiertes, Panier, fette Wurst, Gebäck, Süßes, Alkohol. Keine Tipps zu Getränken.
 Antworte NUR mit JSON: {"items":[{"name":"kurzer Name","menge":"z.B. 150 g","kcal":0,"eiweiss":0,"kh":0,"fett":0,"ballast":0,"ampel":"gruen|gelb|rot"}],"tipp":"ein konkreter Tausch-Vorschlag, max. 20 Wörter; leer wenn alles passt"}`,{modelTier:'default'});
     const its=(r&&Array.isArray(r.items)?r.items:[]).map(clean).filter(i=>i.name);if(!its.length)throw{message:'Nichts erkannt – bitte genauer beschreiben.'};
-    pending.items=its;pending.tipp=String((r&&r.tipp)||'').slice(0,200);renderPending();toast('Neu berechnet – prüfen und speichern')}
+    pending.items=its;pending.tipp=cut(r&&r.tipp,500);renderPending();toast('Neu berechnet – prüfen und speichern')}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Berechnen fehlgeschlagen')}
   finally{const x=$('[data-act=recalc]');if(x){x.disabled=false;x.textContent='Neu rechnen'}}}
 const SET={apiKey:'',model:'claude-sonnet-5-5',backupEncrypt:true};
@@ -505,7 +506,7 @@ async function coach(){if(!sample)return toast('Erst den Claude-API-Key unter Pr
 Alltag und Gewohnheiten: ${p.info?String(p.info).slice(0,600):'keine Angaben'}. Training: siehe trainingMin und krafttraining in den Daten.${p.gf?' Isst glutenfrei – nur glutenfreie Vorschläge.':''}
 Daten der letzten 14 Tage (JSON): ${JSON.stringify(data)}
 Antworte NUR mit JSON: {"gut":["max. 3 kurze Punkte"],"besser":["max. 3 konkrete Tausch-Vorschläge passend zu diesem Alltag, je mit ungefährer kcal-Ersparnis"],"meiden":["max. 4 konkrete Lebensmittel oder Getränke aus den Daten, die weggelassen oder ersetzt werden sollten, je mit Ersatz"],"fokus":"ein Satz: der eine Fokus für die nächste Woche"}. Deutsch, kurz, direkt, keine Floskeln. Keine Tipps zu Getränken (z.B. Limo, Wasser).`,{modelTier:'default'});
-    S.profile.coach={date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:String((r&&r.fokus)||'').slice(0,300)};saveProfile();renderCoach()}
+    S.profile.coach={date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:cut(r&&r.fokus,500)};saveProfile();renderCoach()}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Feedback fehlgeschlagen')}
   finally{btn.disabled=!sample;btn.textContent='Feedback holen'}}
 
@@ -873,7 +874,7 @@ $('#nutri').addEventListener('click',e=>{if(e.target.closest('#fillN'))return fi
 $('#mFiles').onchange=e=>{mFiles=[...e.target.files].slice(0,6);$('#mCount').textContent=mFiles.length?mFiles.length+' Bild(er) gewählt':''};
 $('#mGo').onclick=readMenu;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dish]');if(!b)return;const pr=b.dataset.dish.split(':'),ti=+pr[0],i=+pr[1],k=pr[2]!=='g',t=menuDays()[ti],g0=t&&(t.gerichte||[])[i];if(!g0)return;const g=dish(g0);
-  pending={slot:'mittag',text:g.name,thumb:'',items:[(()=>{const f=k&&g.kg?g.kk/g.kg:1,sc=v=>v==null?null:Math.round(v*f);return{name:g.name,menge:k?'kleine Portion':'große Portion',kcal:k?g.kk:g.kg,eiweiss:k?g.ek:g.eg,kh:sc(g.khg),fett:sc(g.fg),ballast:sc(g.bg),ampel:g.ampel}})()],tipp:i===+t.beste?noDrink(t.tipp).slice(0,200):''};if(tab!=='heute')show('heute');renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'nearest'})});
+  pending={slot:'mittag',text:g.name,thumb:'',items:[(()=>{const f=k&&g.kg?g.kk/g.kg:1,sc=v=>v==null?null:Math.round(v*f);return{name:g.name,menge:k?'kleine Portion':'große Portion',kcal:k?g.kk:g.kg,eiweiss:k?g.ek:g.eg,kh:sc(g.khg),fett:sc(g.fg),ballast:sc(g.bg),ampel:g.ampel}})()],tipp:i===+t.beste?cut(noDrink(t.tipp),500):''};if(tab!=='heute')show('heute');renderPending();const pe=$('#pending');if(pe.scrollIntoView)pe.scrollIntoView({behavior:'smooth',block:'nearest'})});
 
 let fqT;$('#fq').addEventListener('input',()=>{clearTimeout(fqT);fqT=setTimeout(renderFoods,150)});$('#ff').addEventListener('change',renderFoods);
 $('#foods').addEventListener('change',e=>{const sl=e.target.closest('[data-fkat]');if(!sl)return;const x=FL[+sl.dataset.fkat],o=x&&S.foods.mine[x.k];if(!o)return;o.kat=+sl.value;persist('foods',foodsDoc());renderFoods();toast(`${x.name} → ${KATS[o.kat]}`)});

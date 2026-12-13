@@ -162,6 +162,16 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('profil'); ok((await page.inputValue('#pf-startW')) === '104' && (await page.inputValue('#pf-weight')) === '101,9', 'Start- oder aktuelles Gewicht falsch');
     await tab('auswertung'); ok((await page.textContent('#stats')).includes('-2,1 kg'), 'seit Start fehlt');
   });
+  await test('Anteilig: Whey 50 g gelernt, 25 g halbiert', async () => {
+    await fresh(); await page.fill('#desc', 'Whey Protein 50 g'); await page.click('#manual');
+    ok((await page.inputValue('#pending [data-f=name]')) === 'Whey Protein' && (await page.inputValue('#pending [data-f=menge]')) === '50 g', 'Menge nicht getrennt');
+    for (const [f, v] of [['eiweiss','40'],['kh','0,2'],['fett','0,5']]) await page.fill(`#pending [data-f=${f}]`, v);
+    await saveMeal();
+    await page.fill('#desc', 'Whey Protein 25 g'); await page.click('#manual');
+    const g = async f => page.inputValue(`#pending [data-f=${f}]`);
+    ok(await g('eiweiss') === '20' && await g('kh') === '0,1' && await g('fett') === '0,3', 'nicht anteilig: ' + [await g('eiweiss'), await g('kh'), await g('fett'), await g('kcal')]);
+    await page.fill('#pending [data-f=menge]', '75 g'); ok(await g('eiweiss') === '60', 'Menge ändern rechnet nicht neu');
+  });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');
   });

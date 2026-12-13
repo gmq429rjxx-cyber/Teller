@@ -58,6 +58,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await openEntry(); await page.fill('#desc', 'Testessen'); await openEntry(); await page.setInputFiles('#photo', {name:'a.png', mimeType:'image/png', buffer:TINY_PNG});
     await clickC('#analyze'); await page.waitForSelector('#pending:not([hidden]) .pos[data-i]');
     ok(lastAsk && lastAsk.messages[0].content.some(c => c.type === 'image'), 'Foto nicht an Claude geschickt');
+    ok((await page.textContent('#pending')).includes('An Claude gesendet: Foto · Beschreibung'), 'Hinweis, was gesendet wurde, fehlt');
     await saveMeal(); ok((await page.textContent('#kcalBig')).trim() === '600', 'geschätzte kcal fehlen');
   });
   await test('Key bleibt nur lokal und lässt sich entfernen', async () => {
@@ -174,6 +175,14 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     const g = async f => page.inputValue(`#pending [data-f=${f}]`);
     ok(await g('eiweiss') === '20' && await g('kh') === '0,1' && await g('fett') === '0,3', 'nicht anteilig: ' + [await g('eiweiss'), await g('kh'), await g('fett'), await g('kcal')]);
     await page.fill('#pending [data-f=menge]', '75 g'); ok(await g('eiweiss') === '60', 'Menge ändern rechnet nicht neu');
+  });
+  await test('Ohne Körperdaten: Alter und Gewicht gehen nicht an Claude', async () => {
+    await fresh(); await tab('profil'); await page.fill('#pf-startW', '104'); await page.fill('#pf-age', '33'); await page.fill('#pf-height', '174'); await page.click('#pfSave'); await page.waitForTimeout(200);
+    if (await page.$('[data-pl="1"]')) await page.click('[data-pl="1"]');
+    await setKey(); await tab('profil'); await page.uncheck('#ai-body'); await page.waitForTimeout(200);
+    reply = {hinweis:'Gut', neun:[], abend:[]}; await tab('heute'); await page.$eval('#ideasBtn', b => { b.closest('details').open = true; b.click(); }); await page.waitForTimeout(500); reply = MEAL;
+    const txt = lastAsk.messages[0].content.map(c => c.text || '').join(' ');
+    ok(!/33 J\.|104 kg/.test(txt), 'Körperdaten trotzdem gesendet'); ok((await page.textContent('#ideasOut')).includes('An Claude gesendet'), 'Hinweis fehlt');
   });
   await test('Teller-Ring nur unter Heute', async () => {
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');

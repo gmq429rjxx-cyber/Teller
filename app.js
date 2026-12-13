@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-15';
+const APP_VERSION='2026.12.13-16';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -200,7 +200,7 @@ function clean(i){return{name:String(i.name||'').trim().slice(0,80),menge:String
 function renderPending(){const el=$('#pending');if(!pending){el.hidden=true;el.innerHTML='';$('#entry').hidden=false;return}$('#entry').hidden=true;sheetOpen();if(pending.nach){renderNach();return}el.hidden=false;
   el.innerHTML=`<h3><span>${pending.editId?'Mahlzeit bearbeiten':'Prüfen &amp; speichern'}</span><span class="num" id="pTot"></span></h3>
   <div class="pmeta"><select data-p="slot" aria-label="Mahlzeit">${SLOTS.map(([k,l])=>`<option value="${k}"${pending.slot===k?' selected':''}>${l}</option>`).join('')}</select><textarea data-p="text" placeholder="Beschreibung oder Korrektur für Claude, z.B. nur halbe Portion, ohne Sauce, dazu 1 Apfel">${esc(pending.text||'')}</textarea></div>
-  <p class="note" id="pMac" style="margin:-4px 0 10px"></p>
+  <p class="note" id="pMac" style="margin:-4px 0 10px"></p>${sentHTML(pending.sent)}
   ${pending.items.map((it,i)=>{const v=x=>x==null?'':esc(String(x).replace('.',','));return `<div class="pos" data-i="${i}">
    <div class="pos1"><input data-f="name" value="${esc(it.name)}" placeholder="z.B. Skyr natur" aria-label="Position"><button class="x" data-rm="${i}" aria-label="Position entfernen">×</button></div>
    <div class="pos2"><label>Menge<input data-f="menge" value="${esc(it.menge||'')}" placeholder="z.B. 150 g"></label><label>kcal<input data-f="kcal" inputmode="numeric" value="${v(it.kcal)}" placeholder="0"></label><label>Ampel<select data-f="ampel">${Object.entries(AMP).map(([k,l])=>`<option value="${k}"${amp(it.ampel)===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
@@ -251,7 +251,7 @@ async function analyze(){const text=$('#desc').value.trim(),slot=selSlot();if(!t
     const r=await ask(aPrompt(slot,text,blobs.length),opts);
     const items=(r&&Array.isArray(r.items)?r.items:[]).map(clean).filter(i=>i.name);
     if(!items.length)throw{message:'Nichts erkannt – bitte genauer beschreiben.'};
-    pending={slot,text,thumb,thumbs,items,tipp:cut(r&&r.tipp,500),abgleich:cut(r&&r.abgleich,500)};renderPending();$('#pending').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    pending={slot,text,thumb,thumbs,items,tipp:cut(r&&r.tipp,500),abgleich:cut(r&&r.abgleich,500),sent:[blobs.length?(blobs.length>1?blobs.length+' Fotos':'Foto'):'',text?'Beschreibung':'',S.profile.gf?'glutenfrei':'',S.profile.info?'Infos für Claude':'',menuCtx(slot)?'Speisekarte von heute':'']};renderPending();$('#pending').scrollIntoView({behavior:'smooth',block:'nearest'})}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Schätzung fehlgeschlagen – bitte nochmal');}
   finally{btn.disabled=false;$('#status').textContent=''}}
 function updateAI(){$('#aiNote').textContent=!sample?'Für „kcal schätzen“ deinen Claude-API-Key unter Profil hinterlegen. Mit „Eintragen“ oder der Lebensmittel-Liste geht es auch ohne.':canImg?'Tipp: Foto plus ein paar Worte („große Portion“, „ohne Sauce“) gibt die genaueste Schätzung.':'Claude schätzt aus deiner Beschreibung. Ein Foto wird als Erinnerung gespeichert.';$('#coachBtn').disabled=!sample;$('#ideasBtn').disabled=!sample;$('#mGo').disabled=!sample}
@@ -352,7 +352,7 @@ const isToday=t=>dayDate(t)===today();
 const dish=g=>{const kg=Math.round(num(g.kcal_gross)??num(g.kcal)??0),kk=Math.round(num(g.kcal_klein)??kg*.7),eg=Math.round(num(g.eiweiss_gross)??num(g.eiweiss)??0),ek=Math.round(num(g.eiweiss_klein)??eg*.7);
   return{name:String(g.name||'').trim().slice(0,80),ampel:amp(g.ampel),kk:Math.max(0,Math.min(3000,kk)),kg:Math.max(0,Math.min(3000,kg)),ek:Math.max(0,Math.min(200,ek)),eg:Math.max(0,Math.min(200,eg)),khg:nn(g.kh_gross,500),fg:nn(g.fett_gross,300),bg:nn(g.ballast_gross,100)}};
 function renderMenu(){const el=$('#menuOut'),T=menuDays();if(!T.length||!menuFresh()){el.innerHTML='';return}
-  const st=menuStart();el.innerHTML=`<p class="note" style="margin:0 0 10px">${esc(S.menu.woche||'Speisekarte')}${T.length>1?' · Woche ab '+esc(fmtD(st)):''}${today()<st?' · gilt ab Montag':''}</p>`+T.map((t,ti)=>{const G=(Array.isArray(t.gerichte)?t.gerichte:[]).map(dish),now=isToday(t),b=+t.beste,pz=t.portion==='gross'?'g':'k';
+  const st=menuStart();el.innerHTML=`<p class="note" style="margin:0 0 10px">${esc(S.menu.woche||'Speisekarte')}${T.length>1?' · Woche ab '+esc(fmtD(st)):''}${today()<st?' · gilt ab Montag':''}</p>`+sentHTML(S.menu.sent)+T.map((t,ti)=>{const G=(Array.isArray(t.gerichte)?t.gerichte:[]).map(dish),now=isToday(t),b=+t.beste,pz=t.portion==='gross'?'g':'k';
     const body=`${G.map((g,i)=>`<div class="dish${i===b?' best':''}"><div class="dn"><i class="dot ${g.ampel}"></i>${esc(g.name)}${i===b?`<span class="badge">Beste Wahl · ${pz==='k'?'klein':'groß'}</span>`:''}</div><div class="dp"><button class="psz${i===b&&pz==='k'?' rec':''}" data-dish="${ti}:${i}:k"><b>Klein</b><span class="num">${fmt(g.kk)} kcal · ${g.ek} g E</span></button><button class="psz${i===b&&pz==='g'?' rec':''}" data-dish="${ti}:${i}:g"><b>Groß</b><span class="num">${fmt(g.kg)} kcal · ${g.eg} g E</span></button></div></div>`).join('')}${noDrink(t.tipp)?`<p class="tip">${esc(noDrink(t.tipp))}</p>`:''}`;
     if(dayDate(t)<today()){const bb=G[b];return `<details class="card past"><summary><b>${esc(t.tag)}</b><span>${esc(fmtD(dayDate(t)))}</span><span class="pn">${bb?'· '+esc(bb.name):''}</span></summary><div class="pb">${body}</div></details>`}
     return `<div class="card${now?' today':''}"><h2>${esc(t.tag)} <small class="note" style="font-weight:600">${esc(fmtD(dayDate(t)))}</small>${now?'<span class="badge">heute</span>':''}</h2>${body}</div>`}).join('')+'<p class="note">Tipp auf Klein oder Groß trägt das Gericht als Mittag ein.</p>'}
@@ -372,7 +372,7 @@ Antworte NUR mit JSON: {"woche":"z.B. KW 48 oder Datumsbereich, sonst leer","tag
     if(!tage.length)throw{message:'Kein Speiseplan erkannt – Foto schärfer machen oder Text einfügen.'};
     const mo=String((r&&r.montag)||''),dw=new Date(today()+'T12:00:00').getDay();
     const tg=tage.filter(t=>dOff(t)!==undefined);const start=/^\d{4}-\d{2}-\d{2}$/.test(mo)&&new Date(mo+'T12:00:00').getDay()===1&&Math.abs(new Date(mo)-new Date(today()))<21*864e5?mo:(dw===6||dw===0)&&tg.length>1&&tg.every(t=>dOff(t)<5)?addD(isoMon(today()),7):isoMon(today());if(!tg.length)throw{message:'Keine Gerichte erkannt – Foto schärfer machen oder Text einfügen.'};
-    S.menu={date:today(),start,woche:cut(r&&r.woche,500),tage:tg};persist('menu',S.menu);renderMenu();renderKToday();
+    S.menu={sent:[imgs.length?'Foto der Karte':'',text?'Text der Karte':'','Geschlecht, Kalorienziel',p.info?'Infos für Claude':''],date:today(),start,woche:cut(r&&r.woche,500),tage:tg};persist('menu',S.menu);renderMenu();renderKToday();
     $('#mText').value='';$('#mFiles').value='';mFiles=[];$('#mCount').textContent='';toast('Speisekarte gespeichert')}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Auswerten fehlgeschlagen')}
   finally{btn.disabled=!sample;$('#mStatus').textContent=''}}
@@ -408,17 +408,17 @@ Antworte NUR mit JSON: {"werte":[{"id":"…","kh":0,"fett":0,"ballast":0}]}`,{mo
     saveDay(date);renderDyn();toast('Nährwerte ergänzt')}catch(e){toast((e&&e.message)||'Schätzen fehlgeschlagen')}finally{const x=$('#fillN');if(x){x.disabled=false;x.textContent='Nährwerte nachschätzen'}}}
 function renderIdeas(){const el=$('#ideasOut'),I=S.profile.ideas;$('#ideasSum').textContent=I?'Stand '+fmtD(String(I.date)):'';if(!I){el.innerHTML='';return}
   const blk=(t,a)=>Array.isArray(a)&&a.length?`<h3>${t}</h3>${a.slice(0,4).map(x=>`<div class="idea"><b>${esc(x.name)}</b><span class="num">${fmt(x.kcal)} kcal · ${fmt(x.eiweiss)} g Eiweiß · ${fmt(x.kh)} g KH</span><small>${esc(x.zutaten)}</small></div>`).join('')}`:'';
-  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(I.date)))}</p>${I.hinweis?`<p class="tip">${esc(I.hinweis)}</p>`:''}${blk('Frühstück',I.neun)}${blk('Abend',I.abend)}`}
+  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(I.date)))}</p>${sentHTML(I.sent)}${I.hinweis?`<p class="tip">${esc(I.hinweis)}</p>`:''}${blk('Frühstück',I.neun)}${blk('Abend',I.abend)}`}
 async function ideas(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');const btn=$('#ideasBtn');btn.disabled=true;btn.textContent='Claude überlegt …';
   const freq={};for(let i=0;i<14;i++){const d=S.days[addD(today(),-i)];if(!d)continue;for(const m of d.meals)if(m.slot==='arbeit'||m.slot==='jause'||m.slot==='snack')for(const it of m.items){const k=SL[m.slot]+': '+it.name;freq[k]=(freq[k]||0)+1}}
   const r0=dayTot(day(today())),p=S.profile;
-  try{const r=await ask(`Du bist ein praktischer Ernährungscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${p.age?`, ${p.age} J.`:''}, ${p.weight||''} kg, Ziel ${p.target||''} kg, Tagesziel ${goal()} kcal, Eiweiß ${pGoal()} g, Kohlenhydrate ca. ${khGoal()} g, Fett ca. ${fGoal()} g, Ballaststoffe 30 g.${p.gf?' Isst glutenfrei.':''} ${p.info?'Alltag und Vorlieben (unbedingt beachten): '+String(p.info).slice(0,600):''}
+  try{const r=await ask(`Du bist ein praktischer Ernährungscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${bodyOK()?`${p.age?`, ${p.age} J.`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}`:''}, Tagesziel ${goal()} kcal, Eiweiß ${pGoal()} g, Kohlenhydrate ca. ${khGoal()} g, Fett ca. ${fGoal()} g, Ballaststoffe 30 g.${p.gf?' Isst glutenfrei.':''} ${p.info?'Alltag und Vorlieben (unbedingt beachten): '+String(p.info).slice(0,600):''}
 Bisher heute gegessen: ${fmt(r0.tot)} kcal, ${fmt(r0.prot)} g Eiweiß, ${fmt(r0.kh)} g KH.
 Was er in den letzten 14 Tagen bei Frühstück, Abendessen und Snacks gegessen hat (Anzahl): ${JSON.stringify(freq)}
 Schlage je 3 konkrete, einfache Ideen vor: fürs Frühstück (250–450 kcal, mind. 15 g Eiweiß, auch kalte Varianten, schnell gemacht) und fürs Abendessen (350–500 kcal, mind. 30 g Eiweiß, viel Gemüse, wenig Brot). Baue auf dem auf, was er schon gerne isst, und mache es besser. Keine Getränke-Tipps.
 Antworte NUR mit JSON: {"hinweis":"1 kurzer Satz, max. 25 Wörter: was er bei Frühstück und Abendessen bisher gut macht oder ändern sollte","neun":[{"name":"","zutaten":"Zutaten mit Mengen","kcal":0,"eiweiss":0,"kh":0}],"abend":[{"name":"","zutaten":"","kcal":0,"eiweiss":0,"kh":0}]}`,{modelTier:'default'});
     const cl=a=>(Array.isArray(a)?a:[]).slice(0,4).map(x=>({name:String(x.name||'').slice(0,80),zutaten:cut(x.zutaten,500),kcal:nz(x.kcal,2000),eiweiss:nz(x.eiweiss,200),kh:nz(x.kh,400)})).filter(x=>x.name);
-    S.profile.ideas={date:today(),hinweis:cut(r&&r.hinweis,500),neun:cl(r&&r.neun),abend:cl(r&&r.abend)};saveProfile();renderIdeas()}
+    S.profile.ideas={sent:['Geschlecht','Tagesziele',bodyOK()?'Alter, Gewicht, Zielgewicht':'',p.gf?'glutenfrei':'',p.info?'Infos für Claude':'','Frühstück, Abend und Snacks der letzten 14 Tage (Namen)','heute gegessen (Summen)'],date:today(),hinweis:cut(r&&r.hinweis,500),neun:cl(r&&r.neun),abend:cl(r&&r.abend)};saveProfile();renderIdeas()}
   catch(e){toast((e&&e.message)||'Fehlgeschlagen')}finally{btn.disabled=!sample;btn.textContent='Ideen holen'}}
 async function recalc(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');const its0=pending.items.filter(i=>String(i.name||'').trim());if(!its0.length&&!pending.text.trim())return toast('Erst Positionen oder eine Beschreibung eintragen');
   const b=$('[data-act=recalc]');b.disabled=true;b.textContent='Rechne …';
@@ -428,10 +428,12 @@ ${pending.text.trim()?`Beschreibung bzw. Korrektur der Person (hat Vorrang): „
 Übernimm die Positionen, ergänze Fehlendes aus der Beschreibung, entferne was laut Beschreibung nicht gegessen wurde und passe Mengen an. Realistische Portionen (österreichische Küche). Ampel für eine Abnehmphase: gruen = niedrige Energiedichte, eiweiß- oder ballaststoffreich; gelb = in Maßen ok (Brot, Beilagen, Käse, Nüsse); rot = Frittiertes, Panier, fette Wurst, Gebäck, Süßes, Alkohol. Keine Tipps zu Getränken.
 Antworte NUR mit JSON: {"items":[{"name":"kurzer Name","menge":"z.B. 150 g","kcal":0,"eiweiss":0,"kh":0,"fett":0,"ballast":0,"ampel":"gruen|gelb|rot"}],"tipp":"ein konkreter Tausch-Vorschlag, max. 20 Wörter; leer wenn alles passt"}`,{modelTier:'default'});
     const its=(r&&Array.isArray(r.items)?r.items:[]).map(clean).filter(i=>i.name);if(!its.length)throw{message:'Nichts erkannt – bitte genauer beschreiben.'};
-    pending.items=its;pending.tipp=cut(r&&r.tipp,500);renderPending();toast('Neu berechnet – prüfen und speichern')}
+    pending.items=its;pending.tipp=cut(r&&r.tipp,500);pending.sent=['Positionen (Name, Menge)',pending.text.trim()?'Beschreibung':''];renderPending();toast('Neu berechnet – prüfen und speichern')}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Berechnen fehlgeschlagen')}
   finally{const x=$('[data-act=recalc]');if(x){x.disabled=false;x.textContent='Neu rechnen'}}}
-const SET={apiKey:'',model:'claude-sonnet-5-5',backupEncrypt:true};
+const SET={apiKey:'',model:'claude-sonnet-5-5',backupEncrypt:true,sendBody:true};
+const bodyOK=()=>SET.sendBody!==false;
+const sentHTML=a=>a&&a.length?`<p class="note sent">An Claude gesendet: ${esc(a.filter(Boolean).join(' · '))}</p>`:'';
 const MODELS={'claude-sonnet-5-5':'Sonnet 5.5 – genauer, ca. 1 Cent pro Foto','claude-haiku-5-5':'Haiku 5.5 – schnell, unter 0,1 Cent pro Foto'};
 const toB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 async function apiJSON(prompt,o){o=o||{};const content=[];for(const b of (o.images||[]))content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await toB64(b)}});content.push({type:'text',text:prompt});
@@ -452,8 +454,8 @@ const mkSample=()=>SET.apiKey?{limits:async()=>({images:true}),json:apiJSON}:nul
 async function deliverFile(filename,data,mime){const file=new File([data],filename,{type:mime});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(e){if(e&&e.name==='AbortError')return false}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}
-const saveSET=()=>kvSet('settings',{apiKey:SET.apiKey,model:SET.model,backupEncrypt:SET.backupEncrypt!==false});
-function fillAI(){const k=$('#ai-key');if(document.activeElement!==k)k.value=SET.apiKey?'••••••••'+SET.apiKey.slice(-4):'';$('#ai-model').innerHTML=Object.entries(MODELS).map(([v,l])=>`<option value="${v}"${SET.model===v?' selected':''}>${esc(l)}</option>`).join('');
+const saveSET=()=>kvSet('settings',{apiKey:SET.apiKey,model:SET.model,backupEncrypt:SET.backupEncrypt!==false,sendBody:SET.sendBody!==false});
+function fillAI(){const sb=$('#ai-body');if(sb)sb.checked=bodyOK();const k=$('#ai-key');if(document.activeElement!==k)k.value=SET.apiKey?'••••••••'+SET.apiKey.slice(-4):'';$('#ai-model').innerHTML=Object.entries(MODELS).map(([v,l])=>`<option value="${v}"${SET.model===v?' selected':''}>${esc(l)}</option>`).join('');
   $('#aiState').textContent=SET.apiKey?'Key hinterlegt – Schätzen per Foto und Text ist aktiv.':'Noch kein Key: Eintragen per Hand und die Lebensmittel-Liste gehen trotzdem.'}
 async function saveAI(){const v=$('#ai-key').value.trim();if(v&&!v.startsWith('••')){if(!/^sk-ant-/.test(v))return toast('Der Key beginnt mit sk-ant-');SET.apiKey=v}SET.model=$('#ai-model').value;
   await saveSET();sample=mkSample();canImg=!!sample;updateAI();fillAI();toast(SET.apiKey?'Gespeichert – KI ist aktiv':'Gespeichert')}
@@ -510,18 +512,18 @@ async function restore(file){try{let j=JSON.parse(await file.text());
 function fillBackup(){const l=S.profile.lastBackup,el=$('#bkInfo');if(!el)return;el.textContent=l?`Letztes Backup: ${fmtD(l)}${l<addD(today(),-30)?' – Zeit für ein neues':''}`:'Noch kein Backup erstellt.'}
 function renderCoach(){const c=S.profile.coach,el=$('#coach');$('#coachSum').textContent=c?'Stand '+fmtD(String(c.date)):'';if(!c){el.innerHTML='';return}
   const li=a=>arr(a).map(x=>`<li>${esc(x)}</li>`).join('');
-  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(c.date)))}</p>${c.fokus?`<p class="tip"><b>Fokus nächste Woche:</b> ${esc(c.fokus)}</p>`:''}
+  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(c.date)))}</p>${sentHTML(c.sent)}${c.fokus?`<p class="tip"><b>Fokus nächste Woche:</b> ${esc(c.fokus)}</p>`:''}
   ${arr(c.gut).length?`<h3>Läuft gut</h3><ul>${li(c.gut)}</ul>`:''}${arr(c.besser).length?`<h3>Besser machen</h3><ul>${li(c.besser)}</ul>`:''}${arr(c.meiden).length?`<h3>Weglassen oder ersetzen</h3><ul>${li(c.meiden)}</ul>`:''}`}
 async function coach(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');
   const data=[];for(let i=13;i>=0;i--){const d=S.days[addD(today(),-i)];if(!d)continue;const r=dayTot(d);if(!d.meals.length&&!d.sleepH&&!(d.workouts||[]).length)continue;
-    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:d.weight})}
+    data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:bodyOK()?d.weight:undefined})}
   if(data.length<2)return toast('Erst ein paar Tage eintragen – dann lohnt sich das Feedback');
   const p=S.profile,btn=$('#coachBtn');btn.disabled=true;btn.textContent='Claude wertet aus …';
-  try{const r=await ask(`Du bist ein direkter, praktischer Ernährungs- und Fitnesscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${p.age?`, ${p.age} Jahre`:''}${p.height?`, ${p.height} cm`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}. Ziel ${goal()} kcal pro Tag, Eiweiß ${pGoal()} g. Unzufrieden mit Gewicht, Müdigkeit und Schlaf.
+  try{const r=await ask(`Du bist ein direkter, praktischer Ernährungs- und Fitnesscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${bodyOK()?`${p.age?`, ${p.age} Jahre`:''}${p.height?`, ${p.height} cm`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}`:''}. Ziel ${goal()} kcal pro Tag, Eiweiß ${pGoal()} g. Unzufrieden mit Gewicht, Müdigkeit und Schlaf.
 Alltag und Gewohnheiten: ${p.info?String(p.info).slice(0,600):'keine Angaben'}. Training: siehe trainingMin und krafttraining in den Daten.${p.gf?' Isst glutenfrei – nur glutenfreie Vorschläge.':''}
 Daten der letzten 14 Tage (JSON): ${JSON.stringify(data)}
 Antworte NUR mit JSON: {"gut":["max. 3 kurze Punkte"],"besser":["max. 3 konkrete Tausch-Vorschläge passend zu diesem Alltag, je mit ungefährer kcal-Ersparnis"],"meiden":["max. 4 konkrete Lebensmittel oder Getränke aus den Daten, die weggelassen oder ersetzt werden sollten, je mit Ersatz"],"fokus":"ein Satz: der eine Fokus für die nächste Woche"}. Deutsch, kurz, direkt, keine Floskeln. Keine Tipps zu Getränken (z.B. Limo, Wasser).`,{modelTier:'default'});
-    S.profile.coach={date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:cut(r&&r.fokus,500)};saveProfile();renderCoach()}
+    S.profile.coach={sent:['Geschlecht','Tagesziele',bodyOK()?'Alter, Größe, Gewicht, Zielgewicht, Gewichtsverlauf':'',p.gf?'glutenfrei':'',p.info?'Infos für Claude':'','14 Tage: Mahlzeiten, Schlaf, Stress, Schritte, Energie, Training'],date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:cut(r&&r.fokus,500)};saveProfile();renderCoach()}
   catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Feedback fehlgeschlagen')}
   finally{btn.disabled=!sample;btn.textContent='Feedback holen'}}
 
@@ -936,7 +938,7 @@ $('#exportBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.s
 
 document.addEventListener('visibilitychange',figStart);
 renderSlots();renderPrograms();fillProfile();updateAI();renderDyn();setSync('Lade …');
-$('#ai-save').onclick=saveAI;$('#ai-del').onclick=delAI;$('#ai-key').addEventListener('focus',e=>{if(e.target.value.startsWith('••'))e.target.value=''});
+$('#ai-save').onclick=saveAI;$('#ai-body').addEventListener('change',e=>{SET.sendBody=e.target.checked;saveSET();toast(e.target.checked?'Körperdaten gehen an Claude mit':'Alter, Größe und Gewicht bleiben am iPhone')});$('#ai-del').onclick=delAI;$('#ai-key').addEventListener('focus',e=>{if(e.target.value.startsWith('••'))e.target.value=''});
 (async()=>{try{await loadAll()}catch(e){toast('Gespeicherte Daten konnten nicht geladen werden.')}
   if(S.profile.startW==null){const k=Object.keys(S.days).sort().find(k=>plW(num(S.days[k].weight)));const w=k?num(S.days[k].weight):num(S.profile.weight);if(plW(w)){S.profile.startW=w;S.profile.startD=k||today();saveProfile()}}
   dayOpenFor=null;sample=mkSample();canImg=!!sample;fillProfile();fillAI();fillData();$('#bkEnc').checked=SET.backupEncrypt!==false;setTimeout(()=>checkUpdate(),3000);updateAI();renderDyn();setSync('Auf diesem iPhone');if(tab!=='heute')show(tab);

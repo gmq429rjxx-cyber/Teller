@@ -324,3 +324,4 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .mrow.tr .madd{background:var(--sav,#5B45B0)}
 .mbody{grid-column:1/-1;padding:0 0 8px}.mbody .meal:first-child{border-top:1px solid var(--line)}
 .enth{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.enth h2{margin:0}
+html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));scroll-padding-top:12px}

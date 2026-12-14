@@ -189,6 +189,26 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await fresh(); ok(await page.isVisible('.plate'), 'Ring fehlt unter Heute'); await tab('essen'); ok(await page.isHidden('.plate'), 'Ring unter Essen sichtbar');
   });
 
+  await test('Muster und Kraftkurve aus echten Einträgen', async () => {
+    await fresh();
+    await page.evaluate(async () => {
+      const ds = d => d.toISOString().slice(0, 10), put = {migPrev1: true, profile: {height: 174, startW: 104, target: 85, age: 33}};
+      for (let i = 1; i <= 40; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i); const k = ds(d), short = i % 2 === 0;
+        put['day-' + k] = {date: k, weight: 104 - (40 - i) * 0.05, sleepH: short ? 6 : 7.5, sleepS: 75, stress: 30,
+          meals: [{slot: 'mittag', items: [{name: 'Essen', kcal: (i % 2 === 1) ? 2500 : 2000, ampel: 'gelb', eiweiss: 30}]}],
+          workouts: i % 7 === 3 ? [{p: 'kraft', name: 'Upper A', min: 50, ex: [{n: 'Bankdrücken', sets: [{kg: 70 + (40 - i) / 2, r: 8}, {kg: 70, r: 6}]}]}] : []}; }
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('teller', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(put)) tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close();
+    });
+    await page.reload(); await page.waitForTimeout(800);
+    await tab('auswertung'); const st = await page.textContent('#patCard');
+    ok(st.includes('Schlafdauer') && st.includes('+500 kcal'), 'Schlafmuster fehlt: ' + st.slice(0, 300));
+    ok(st.includes('Noch zu wenig Daten'), 'Warteliste fehlt');
+    await tab('training'); const kp = await page.textContent('#kprog');
+    ok(kp.includes('Kraftfortschritt') && kp.includes('Bankdrücken') && kp.includes('+'), 'Kraftkurve fehlt: ' + kp.slice(0, 200));
+    ok(await page.isVisible('#ksvg'), 'Kurve nicht sichtbar');
+  });
+
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();
   let fail = 0; for (const [p, n, d] of results) { console.log((p ? '✓ ' : '✗ ') + n + (p ? '' : '  → ' + d)); if (!p) fail++; }
   console.log(`\n${results.length - fail}/${results.length} Tests ok (${ENGINE})`); process.exit(fail ? 1 : 0);

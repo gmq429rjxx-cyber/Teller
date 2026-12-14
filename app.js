@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.13-16';
+const APP_VERSION='2026.12.14-1';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -317,22 +317,28 @@ function wData(){const pts=[];for(let i=89;i>=0;i--){const k=addD(today(),-i),d=
   if(r.length>=5&&r[r.length-1].x-r[0].x>=7){const n=r.length,mx=r.reduce((s,p)=>s+p.x,0)/n,my=r.reduce((s,p)=>s+p.w,0)/n;let sxy=0,sxx=0;for(const p of r){sxy+=(p.x-mx)*(p.w-my);sxx+=(p.x-mx)**2}slope=sxx?sxy/sxx:null}
   return{pts,cur:av(-7,0),prev:av(-14,-7),slope}}
 const kgf=v=>(+v).toFixed(1).replace('.',',');
-const mon=n=>{const d=new Date();d.setDate(d.getDate()+Math.round(n));return d.toLocaleDateString('de-AT',{month:'long',year:'numeric'})};
+const mon=n=>{const d=new Date();d.setDate(d.getDate()+Math.round(n));return d.toLocaleDateString('de-AT',{month:'short',year:'numeric'})};
 function weightCard(){const W=wData(),t=num(S.profile.target),last=W.pts.length?W.pts[W.pts.length-1].w:(plW(num(S.profile.weight))?num(S.profile.weight):null),base=W.cur!==null?W.cur:last;if(!base)return'';
   const rest=t?base-t:null,def=+S.profile.deficit||500,row=(l,v,sub)=>`<div class="kpi"><b class="num">${v}</b><span>${l}${sub?'<br>'+sub:''}</span></div>`;let prog='';
   if(t&&rest>0){prog=row('Ziel laut Plan',mon(rest/(def/7700)),`bei ${def} kcal Defizit`);
     prog+=W.slope===null?row('Ziel laut Messungen','–','ab 5 Messungen über 1 Woche'):W.slope<-0.005?row('Ziel laut Messungen',rest/(-W.slope)>730?'über 2 Jahre':mon(rest/(-W.slope)),`Tempo ${kgf(W.slope*7)} kg/Woche`):row('Ziel laut Messungen','–',`Tempo ${W.slope>=0?'+':''}${kgf(W.slope*7)} kg/Woche`)}
   else if(t)prog=row('Ziel','erreicht','');
   const d=W.cur!==null&&W.prev!==null?W.cur-W.prev:null;
-  return `<div class="card"><h2>Gewicht &amp; Prognose</h2><div class="kpis" style="margin-bottom:8px">${row(W.cur!==null?'Ø letzte 7 Tage':'Startgewicht',kgf(base)+' kg','')}${row('vs. Vorwoche',d===null?'–':(d>0?'+':'')+kgf(d)+' kg','')}${(()=>{const sw=num(S.profile.startW);if(!plW(sw)||!last)return'';const df=last-sw;return row('seit Start',(df>0?'+':'')+kgf(df)+' kg','Start '+kgf(sw)+' kg'+(S.profile.startD?' am '+fmtD(S.profile.startD):''))})()}${row('bis zum Ziel',t?kgf(Math.max(0,rest))+' kg':'–',t?'Ziel '+kgf(t)+' kg':'')}${prog}</div>
-  ${W.pts.length>=2?'<div class="fig" style="min-height:200px"><svg id="wsvg"></svg></div><p class="note">Punkte = Messungen, Linie = 7-Tage-Schnitt. Einzelne Tage schwanken 1–2 kg, es zählt der Trend.</p>':'<p class="note">Jeden Morgen wiegen und eintragen: ab 2 Messungen siehst du die Kurve, ab 5 Messungen über eine Woche die Prognose.</p>'}</div>`}
-let wObs=null;
-function drawWeight(){const s=$('#wsvg');if(!s)return;const P=wData().pts,t=num(S.profile.target);
+  return `<div class="card"><h2>Gewicht &amp; Prognose</h2><div class="kpis" style="margin-bottom:8px">${row(W.cur!==null?'Ø letzte 7 Tage':'Startgewicht',kgf(base)+' kg','')}${row('vs. Vorwoche',d===null?'–':(d>0?'+':'')+kgf(d)+' kg','')}${(()=>{const sw=num(S.profile.startW);if(!plW(sw)||!last)return'';const df=last-sw;return row('seit Start',(df>0?'+':'')+kgf(df)+' kg','Start '+kgf(sw)+' kg'+(S.profile.startD?' am '+fmtD(S.profile.startD):''))})()}${row('bis zum Ziel',t?kgf(Math.max(0,rest))+' kg':'–',t?'Ziel '+kgf(t)+' kg':'')}${(()=>{const b=bmiOf(last);if(!b)return row('BMI','–','Größe im Profil eintragen');const sw=num(S.profile.startW),bs=plW(sw)?bmiOf(sw):null,bt=t?bmiOf(t):null;
+    return row('BMI aktuell',b1(b),bmiCat(b)+(bs?' · Start '+b1(bs):'')+(bt?' · Ziel '+b1(bt):''))})()}${prog}</div>
+  ${W.pts.length>=2?`${hM()?`<div class="seg wseg" role="group" aria-label="Kurve zeigt"><button data-wmode="kg" aria-pressed="${wMode==='kg'}">Gewicht</button><button data-wmode="bmi" aria-pressed="${wMode==='bmi'}">BMI</button></div>`:''}<div class="fig" style="min-height:200px"><svg id="wsvg"></svg></div><p class="note">${wMode==='bmi'&&hM()?'BMI = Gewicht ÷ Größe². Linien bei 25 (Übergewicht) und 30 (Adipositas). Linie = 7-Tage-Schnitt.':'Punkte = Messungen, Linie = 7-Tage-Schnitt. Einzelne Tage schwanken 1–2 kg, es zählt der Trend.'}</p>`:'<p class="note">Jeden Morgen wiegen und eintragen: ab 2 Messungen siehst du die Kurve, ab 5 Messungen über eine Woche die Prognose.</p>'}</div>`}
+let wObs=null,wMode='kg';
+const hM=()=>{const h=num(S.profile.height);return h>=120&&h<=230?h/100:null};
+const bmiOf=w=>{const h=hM();return h&&w?w/(h*h):null};
+const bmiCat=b=>b<18.5?'Untergewicht':b<25?'Normalgewicht':b<30?'Übergewicht':b<35?'Adipositas Grad 1':b<40?'Adipositas Grad 2':'Adipositas Grad 3';
+const b1=v=>(+v).toFixed(1).replace('.',',');
+function drawWeight(){const s=$('#wsvg');if(!s)return;const bm=wMode==='bmi'&&hM(),cv=v=>bm?bmiOf(v):v,P=wData().pts.map(p=>({...p,w:cv(p.w)})),t0=num(S.profile.target),t=t0?cv(t0):null,ff=bm?b1:kgf;
   const ma=P.map(p=>{const q=P.filter(o=>o.x>p.x-7&&o.x<=p.x);return{x:p.x,w:q.reduce((a,o)=>a+o.w,0)/q.length}});
-  let lw=0,lh=0;const draw=()=>{if(!s.isConnected)return;const Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!H||(Wd===lw&&H===lh))return;lw=Wd;lh=H;const pl=34,pr=12,pt=16,pb=24;let lo=Math.min(...P.map(p=>p.w))-1,hi=Math.max(...P.map(p=>p.w))+1;const showT=t&&t>=lo-3;if(showT)lo=Math.min(lo,t-0.5);
+  let lw=0,lh=0;const draw=()=>{if(!s.isConnected)return;const Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!H||(Wd===lw&&H===lh))return;lw=Wd;lh=H;const pl=34,pr=12,pt=16,pb=24;const pad=bm?.4:1;let lo=Math.min(...P.map(p=>p.w))-pad,hi=Math.max(...P.map(p=>p.w))+pad;const showT=t&&t>=lo-(bm?1:3);if(showT)lo=Math.min(lo,t-pad/2);
     const x0=P[0].x,x1=Math.max(P[P.length-1].x,x0+1),X=v=>pl+(v-x0)/(x1-x0)*(Wd-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);let g='';
-    for(const v of [...new Set([Math.ceil(lo),Math.round((lo+hi)/2),Math.floor(hi)])])g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="var(--mute)" text-anchor="end">${v}</text>`;
-    if(showT)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--gruen)" stroke-dasharray="5 4" stroke-width="2"/><text x="${Wd-pr}" y="${(Y(t)-6).toFixed(1)}" font-size="11" fill="var(--gruen)" text-anchor="end">Ziel ${kgf(t)}</text>`;
+    for(const v of [...new Set(bm?[Math.ceil(lo*2)/2,Math.round((lo+hi))/2,Math.floor(hi*2)/2]:[Math.ceil(lo),Math.round((lo+hi)/2),Math.floor(hi)])])g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${pl-6}" y="${(Y(v)+4).toFixed(1)}" font-size="11" fill="var(--mute)" text-anchor="end">${bm?String(v).replace('.',','):v}</text>`;
+    if(bm)for(const [v,l] of [[25,'25 Übergewicht'],[30,'30 Adipositas']])if(v>lo&&v<hi)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--gelb)" stroke-dasharray="2 4" stroke-width="1.5"/><text x="${pl+4}" y="${(Y(v)-5).toFixed(1)}" font-size="11" fill="var(--gelb)">${l}</text>`;
+    if(showT)g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--gruen)" stroke-dasharray="5 4" stroke-width="2"/><text x="${Wd-pr}" y="${(Y(t)-6).toFixed(1)}" font-size="11" fill="var(--gruen)" text-anchor="end">Ziel ${ff(t)}</text>`;
     g+=P.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="3.5" fill="var(--mute)" opacity=".55"/>`).join('');
     g+=`<polyline fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${ma.map(p=>X(p.x).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`;
     g+=`<text x="${pl}" y="${H-6}" font-size="11" fill="var(--mute)">${esc(fmtD(P[0].k))}</text><text x="${Wd-pr}" y="${H-6}" font-size="11" fill="var(--mute)" text-anchor="end">${esc(fmtD(P[P.length-1].k))}</text>`;s.innerHTML=g};
@@ -885,6 +891,7 @@ async function sleepChange(e){const vd=date,dt=addD(date,-1),H=$('#dSleepH'),M=$
   const h=num(hv||0),m=num(mv||0);if(h===null||m===null||h%1||m%1||m>59||h<0||m<0){toast('Schlaf als ganze Stunden und Minuten (0–59)');return refocus(e.target)}
   const v=h+m/60,ms=chkDay('sleepH',v,dt);if(ms.length&&!(await plausAsk(ms)))return refocus(e.target);const d=day(dt);d.sleepH=Math.round(v*100)/100;saveDay(dt);if(date===vd)fillDay()}
 $('#dSleepH').addEventListener('change',sleepChange);$('#dSleepM').addEventListener('change',sleepChange);
+$('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-wmode]');if(!b)return;wMode=b.dataset.wmode;renderStats()});
 $('#t-auswertung .seg').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;range=+b.dataset.range;for(const x of $$('[data-range]'))x.setAttribute('aria-pressed',String(x===b));renderStats()});
 $('#coachBtn').onclick=coach;
 $('#exSave').onclick=async()=>{const m=nz($('#exMin').value,300);if(!m)return toast('Minuten eintragen');

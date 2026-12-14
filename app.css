@@ -336,3 +336,5 @@ html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));scroll-padd
 body.noscroll{overflow:hidden}
 #plaus{z-index:50}#toast{z-index:60}
 @media (prefers-reduced-motion:reduce){.sheetbox,.sheetbg{transition:none}}
+.wseg{margin:4px 0 8px}
+.kpi b{overflow-wrap:anywhere}

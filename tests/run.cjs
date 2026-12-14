@@ -165,6 +165,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('heute'); await page.fill('#dWeight', '101,9'); await page.press('#dWeight', 'Tab'); await page.waitForTimeout(300);
     await tab('profil'); ok((await page.inputValue('#pf-startW')) === '104' && (await page.inputValue('#pf-weight')) === '101,9', 'Start- oder aktuelles Gewicht falsch');
     await tab('auswertung'); ok((await page.textContent('#stats')).includes('-2,1 kg'), 'seit Start fehlt');
+    ok((await page.textContent('#stats')).includes('33,7') , 'BMI fehlt');
   });
   await test('Anteilig: Whey 50 g gelernt, 25 g halbiert', async () => {
     await fresh(); await openEntry(); await page.fill('#desc', 'Whey Protein 50 g'); await clickC('#manual');

@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.15-1';
+const APP_VERSION='2026.12.15-2';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -574,22 +574,23 @@ async function restore(file){try{let j=JSON.parse(await file.text());
     if(j.menu&&!S.menu){S.menu=j.menu;persist('menu',S.menu)}
     saveLocal();renderDyn();toast(`${n} Tage wiederhergestellt`)}catch(e){toast((e&&e.message)||'Datei konnte nicht gelesen werden')}}
 function fillBackup(){const l=S.profile.lastBackup,el=$('#bkInfo');if(!el)return;el.textContent=l?`Letztes Backup: ${fmtD(l)}${l<addD(today(),-30)?' – Zeit für ein neues':''}`:'Noch kein Backup erstellt.'}
-function renderCoach(){const c=S.profile.coach,el=$('#coach');$('#coachSum').textContent=c?'Stand '+fmtD(String(c.date)):'';if(!c){el.innerHTML='';return}
-  const li=a=>arr(a).map(x=>`<li>${esc(x)}</li>`).join('');
-  el.innerHTML=`<p class="note">Stand ${esc(fmtD(String(c.date)))}</p>${sentHTML(c.sent)}${c.fokus?`<p class="tip"><b>Fokus nächste Woche:</b> ${esc(c.fokus)}</p>`:''}
+function coachHTML(c,noF){const li=a=>arr(a).map(x=>`<li>${esc(x)}</li>`).join('');
+  return `${noF?'':`<p class="note">Stand ${esc(fmtD(String(c.date)))}</p>`}${sentHTML(c.sent)}${c.fokus&&!noF?`<p class="tip"><b>Fokus nächste Woche:</b> ${esc(c.fokus)}</p>`:''}
   ${arr(c.gut).length?`<h3>Läuft gut</h3><ul>${li(c.gut)}</ul>`:''}${arr(c.besser).length?`<h3>Besser machen</h3><ul>${li(c.besser)}</ul>`:''}${arr(c.meiden).length?`<h3>Weglassen oder ersetzen</h3><ul>${li(c.meiden)}</ul>`:''}`}
-async function coach(){if(!sample)return toast('Erst den Claude-API-Key unter Profil hinterlegen');
+function renderCoach(){const c=S.profile.coach,el=$('#coach');$('#coachSum').textContent=c?'Stand '+fmtD(String(c.date)):'';el.innerHTML=c?coachHTML(c):''}
+async function coach(btn,out){btn=btn&&btn.nodeType?btn:$('#coachBtn');const fail=m=>{if(out)out.innerHTML=`<p class="tip">${esc(m)}</p>`;else toast(m);return null};
+  if(!sample)return fail('Erst den Claude-API-Key unter Profil hinterlegen');
   const data=[];for(let i=13;i>=0;i--){const d=S.days[addD(today(),-i)];if(!d)continue;const r=dayTot(d);if(!d.meals.length&&!d.sleepH&&!(d.workouts||[]).length)continue;
     data.push({datum:d.date,wochentag:new Date(d.date+'T12:00:00').toLocaleDateString('de-AT',{weekday:'long'}),kcal:Math.round(r.tot),eiweiss:Math.round(r.prot),kohlenhydrate:Math.round(r.kh),fett:Math.round(r.fett),ballaststoffe:Math.round(r.ballast),mahlzeiten:d.meals.map(m=>({wann:SL[m.slot],was:m.items.map(i=>`${i.name} ${i.kcal} kcal ${i.ampel}`)})),schlafStunden:d.sleepH,schlafQualitaet0bis100:d.sleepS,stress0bis100:d.stress,schritte:d.steps,wasserMl:d.water,energie:d.energy,trainingMin:(d.workouts||[]).reduce((a,w)=>a+(+w.min||0),0),krafttraining:(d.workouts||[]).filter(w=>w.p==='kraft').map(w=>w.name+': '+(w.ex||[]).map(x=>x.n+' '+x.sets.map(t=>t.kg+'×'+t.r).join('/')).join('; ')),gewicht:bodyOK()?d.weight:undefined})}
-  if(data.length<2)return toast('Erst ein paar Tage eintragen – dann lohnt sich das Feedback');
-  const p=S.profile,btn=$('#coachBtn');btn.disabled=true;btn.textContent='Claude wertet aus …';
+  if(data.length<2)return fail(`Erst ${data.length?'einen weiteren Tag':'zwei Tage'} eintragen – Claude braucht mindestens 2 Tage aus den letzten 14, sonst ist das Feedback geraten.`);
+  const p=S.profile,old=btn.textContent;btn.disabled=true;btn.textContent='Claude wertet aus …';if(out)out.innerHTML='<p class="note">Claude liest deine letzten 14 Tage – das dauert ein paar Sekunden …</p>';
   try{const r=await ask(`Du bist ein direkter, praktischer Ernährungs- und Fitnesscoach in Österreich. Person: ${p.sex==='w'?'Frau':'Mann'}${bodyOK()?`${p.age?`, ${p.age} Jahre`:''}${p.height?`, ${p.height} cm`:''}${p.weight?`, ${p.weight} kg`:''}${p.target?`, Ziel ${p.target} kg`:''}`:''}. Ziel ${goal()} kcal pro Tag, Eiweiß ${pGoal()} g. Unzufrieden mit Gewicht, Müdigkeit und Schlaf.
 Alltag und Gewohnheiten: ${p.info?String(p.info).slice(0,600):'keine Angaben'}. Training: siehe trainingMin und krafttraining in den Daten.${p.gf?' Isst glutenfrei – nur glutenfreie Vorschläge.':''}
 Daten der letzten 14 Tage (JSON): ${JSON.stringify(data)}
 Antworte NUR mit JSON: {"gut":["max. 3 kurze Punkte"],"besser":["max. 3 konkrete Tausch-Vorschläge passend zu diesem Alltag, je mit ungefährer kcal-Ersparnis"],"meiden":["max. 4 konkrete Lebensmittel oder Getränke aus den Daten, die weggelassen oder ersetzt werden sollten, je mit Ersatz"],"fokus":"ein Satz: der eine Fokus für die nächste Woche"}. Deutsch, kurz, direkt, keine Floskeln. Keine Tipps zu Getränken (z.B. Limo, Wasser).`,{modelTier:'default'});
-    S.profile.coach={sent:['Geschlecht','Tagesziele',bodyOK()?'Alter, Größe, Gewicht, Zielgewicht, Gewichtsverlauf':'',p.gf?'glutenfrei':'',p.info?'Infos für Claude':'','14 Tage: Mahlzeiten, Schlaf, Stress, Schritte, Energie, Training'],date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:cut(r&&r.fokus,500)};saveProfile();renderCoach()}
-  catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}toast((e&&e.message)||'Feedback fehlgeschlagen')}
-  finally{btn.disabled=!sample;btn.textContent='Feedback holen'}}
+    S.profile.coach={sent:['Geschlecht','Tagesziele',bodyOK()?'Alter, Größe, Gewicht, Zielgewicht, Gewichtsverlauf':'',p.gf?'glutenfrei':'',p.info?'Infos für Claude':'','14 Tage: Mahlzeiten, Schlaf, Stress, Schritte, Energie, Training'],date:today(),gut:arr(r&&r.gut),besser:arr(r&&r.besser),meiden:arr(r&&r.meiden),fokus:cut(r&&r.fokus,500)};saveProfile();renderCoach();return S.profile.coach}
+  catch(e){if(e&&e.code==='not_granted'){sample=null;updateAI()}return fail((e&&e.message)||'Feedback fehlgeschlagen – bitte nochmal')}
+  finally{btn.disabled=!sample;btn.textContent=old}}
 
 /* ---------- Lebensmittel ---------- */
 const KATS=['Obst','Gemüse & Salat','Milchprodukte & Eier','Fleisch, Wurst & Fisch','Brot & Gebäck','Beilagen & Getreide','Hülsenfrüchte & Nüsse','Gerichte & Kantine','Süßes & Snacks','Getränke','Dips, Saucen & Aufstriche','Sonstiges'];
@@ -845,9 +846,11 @@ function openWeek(mon){const w=weekStats(mon),key=isoWeek(mon),g=goal(),row=(l,v
   dlg(`<h2 style="font-size:19px">Wochenabschluss KW ${kwNum(key)}</h2><p class="note" style="margin:2px 0 12px">${esc(fmtD(mon))} – ${esc(fmtD(addD(mon,6)))} · ${w.days} von 7 Tagen erfasst</p>
    <div class="kpis wk">${row('Ø kcal',w.days?fmt(w.avg):'–','Ziel '+fmt(g))}${row('Ø Eiweiß',w.days?fmt(w.prot)+' g':'–','Ziel '+fmt(pGoal())+' g')}${row('Rot-Anteil',w.days?w.redP+' %':'–','')}${row('Training',w.W+'×',w.kr?w.kr+'× Kraft · '+w.wmin+' min':w.wmin+' min')}${row('Gewicht Ø',w.w1?kgf(w.w1)+' kg':'–',w.w1&&w.w0?((w.w1-w.w0)>0?'+':'')+kgf(w.w1-w.w0)+' kg zur Vorwoche':'')}${row('Bester Tag',w.best?esc(fmtD(w.best.k)):'–',w.best?fmt(w.best.r.tot)+' kcal':'')}</div>
    <p class="tip" style="margin:12px 0 0"><b>Fokus nächste Woche:</b> <span id="wkF">${esc(w.fokus)}</span></p>
+   <div id="wkC" class="wkc"></div>
    <div class="row"><button class="ghost" data-wcoach${sample?'':' disabled'}>Mit Claude besprechen</button><span class="sp"></span><button class="pri" id="wkOk">Fokus übernehmen</button></div>`,(box,close)=>{
-    box.querySelector('#wkOk').onclick=()=>{S.profile.weekFocus={key:nx,text:w.fokus};S.profile.weekDone=key;saveProfile();close();renderWeek();toast('Fokus für KW '+kwNum(nx)+' gespeichert')};
-    box.querySelector('[data-wcoach]').onclick=()=>{S.profile.weekDone=key;saveProfile();close();show('auswertung');const d=$('.coach');if(d)d.open=true;coach()}})}
+    let fokus=w.fokus;box.querySelector('#wkOk').onclick=()=>{S.profile.weekFocus={key:nx,text:fokus};S.profile.weekDone=key;saveProfile();close();renderWeek();toast('Fokus für KW '+kwNum(nx)+' gespeichert')};
+    box.querySelector('[data-wcoach]').onclick=async e=>{const b=e.currentTarget,out=box.querySelector('#wkC');const c=await coach(b,out);if(!c||!out.isConnected)return;
+      out.innerHTML=coachHTML(c,true);if(c.fokus){fokus=c.fokus;box.querySelector('#wkF').textContent=fokus}b.textContent='Nochmal fragen';out.scrollIntoView({block:'nearest',behavior:'smooth'})}})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-week]');if(b)openWeek(b.dataset.week)});
 
 /* ---------- Schnell erfassen: Favoriten, Wie gestern, Text ohne Claude ---------- */

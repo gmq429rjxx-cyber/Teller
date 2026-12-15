@@ -137,7 +137,21 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok((await page.textContent('#menuOut')).includes('Poulet'), 'Karte nicht ausgewertet'); reply = MEAL;
     await tab('heute'); ok(await page.isVisible('#kToday') || new Date().getHours() >= 15, 'Tipp für heute fehlt');
     await tab('auswertung'); await page.click('[data-week]'); await page.waitForTimeout(200); ok((await page.textContent('#plaus')).includes('Wochenabschluss'), 'Wochenabschluss fehlt');
+    await page.click('[data-wcoach]'); await page.waitForTimeout(300); ok((await page.textContent('#wkC')).includes('mindestens 2 Tage'), 'Hinweis zu wenig Tage fehlt im Dialog');
     await page.click('#wkOk');
+  });
+  await test('Wochenabschluss: Mit Claude besprechen zeigt Antwort im Dialog', async () => {
+    await fresh(); await setKey();
+    await page.evaluate(async () => { const put = {migPrev1: true};
+      for (let i = 1; i <= 4; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10); put['day-' + k] = {date: k, meals: [{slot: 'mittag', items: [{name: 'Putenschnitzel paniert', kcal: 900, ampel: 'rot', eiweiss: 40}]}], workouts: []}; }
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('teller', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(put)) tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); });
+    await page.reload(); await page.waitForTimeout(800);
+    reply = {gut: ['Eiweiß passt'], besser: ['Natur statt paniert, spart 250 kcal'], meiden: ['Panier'], fokus: 'Schnitzel natur statt paniert.'};
+    await tab('auswertung'); await page.click('#stats [data-week]'); await page.waitForTimeout(200); await page.click('[data-wcoach]'); await page.waitForTimeout(600);
+    const box = await page.textContent('#plaus'); reply = MEAL;
+    ok(box.includes('Natur statt paniert') && box.includes('Schnitzel natur statt paniert.'), 'Antwort nicht im Dialog: ' + box.slice(0, 200));
+    await page.click('#wkOk'); await page.waitForTimeout(200); await tab('heute'); ok((await page.textContent('main')).includes('Schnitzel natur statt paniert.'), 'Claude-Fokus nicht übernommen');
   });
   await test('Tageswerte: Gewicht, Schlaf h/min, Qualität und Stress', async () => {
     await fresh(); ok(await page.evaluate(() => document.querySelector('#dayCard').open), 'Tageswerte nicht offen, obwohl leer');

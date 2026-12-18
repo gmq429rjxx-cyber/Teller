@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.15-2';
+const APP_VERSION='2026.12.18-1';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};
@@ -309,7 +309,7 @@ function renderStats(){const g=goal(),days=[];for(let i=range-1;i>=0;i--){const 
   <div class="card"><h2>Was dir die Zahlen sagen</h2><ul class="ins">${ins.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul></div>
   <div class="card"><h2>Kalorien pro Tag</h2><div class="bars">${bars}</div><p class="note">Strich = dein Ziel. Farben = Ampel-Anteile.</p></div>
   ${top.length?`<div class="card"><h2>Deine roten Kalorienquellen</h2><table><thead><tr><th>Lebensmittel</th><th class="r">Mal</th><th class="r">kcal gesamt</th></tr></thead><tbody>${top.map(t=>`<tr><td>${esc(t.name)}</td><td class="r num">${t.n}</td><td class="r num">${fmt(t.kcal)}</td></tr>`).join('')}</tbody></table><p class="note">Hier liegt dein größter Hebel. Tausch-Ideen findest du unter Lebensmittel.</p></div>`:''}`;
-  $('#stats').insertAdjacentHTML('afterbegin',`<div class="card"><div class="kb"><div><small>Wochenabschluss</small><b>KW ${kwNum(isoWeek(addD(isoMon(today()),-7)))}</b><small>Schnitt, Gewicht, Training, Fokus</small></div><button class="ghost" data-week="${addD(isoMon(today()),-7)}">Ansehen</button></div></div>`+weightCard()+patternCard());drawWeight();
+  $('#stats').insertAdjacentHTML('afterbegin',`<div class="card"><div class="kb"><div><small>Wochenabschluss</small><b>KW ${kwNum(isoWeek(addD(isoMon(today()),-7)))}</b><small>Schnitt, Gewicht, Training, Fokus</small></div><button class="ghost" data-week="${addD(isoMon(today()),-7)}">Ansehen</button></div></div>`+monthCard()+weightCard()+patternCard());drawWeight();
   renderCoach()}
 function wData(){const pts=[];for(let i=89;i>=0;i--){const k=addD(today(),-i),d=S.days[k];if(d&&plW(num(d.weight)))pts.push({x:-i,w:num(d.weight),k})}
   const av=(a,b)=>{const q=pts.filter(p=>p.x>a&&p.x<=b);return q.length?q.reduce((s,p)=>s+p.w,0)/q.length:null};
@@ -343,6 +343,22 @@ function drawWeight(){const s=$('#wsvg');if(!s)return;const bm=wMode==='bmi'&&hM
     g+=`<polyline fill="none" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${ma.map(p=>X(p.x).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`;
     g+=`<text x="${pl}" y="${H-6}" font-size="11" fill="var(--mute)">${esc(fmtD(P[0].k))}</text><text x="${Wd-pr}" y="${H-6}" font-size="11" fill="var(--mute)" text-anchor="end">${esc(fmtD(P[P.length-1].k))}</text>`;s.innerHTML=g};
   if(wObs)wObs.disconnect();let rq=0;wObs=new ResizeObserver(()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;draw()})});wObs.observe(s);draw()}
+/* ---------- Monatsübersicht ---------- */
+let mMon=null;
+function monthCard(){const t=today(),cm=t.slice(0,7);if(!mMon)mMon=cm;const [y,m]=mMon.split('-').map(Number),n=new Date(y,m,0).getDate(),g=goal(),pg=pGoal(),z1=Math.round(g*1.05),z2=Math.round(g*1.15);
+  const c={ok:0,leicht:0,grob:0,un:0},LB={ok:'im Ziel',leicht:'leicht drüber',grob:'deutlich drüber',un:'unvollständig',leer:'nichts eingetragen',fut:''};let prot=0,train=0,run=0,best=0,sum=0,cnt=0,cells='';
+  for(let i=0;i<(new Date(y,m-1,1).getDay()+6)%7;i++)cells+='<span class="mc pad"></span>';
+  for(let i=1;i<=n;i++){const k=mMon+'-'+String(i).padStart(2,'0'),d=S.days[k],fut=k>t,r=d&&(d.meals||[]).length?dayTot(d):null;
+    const cat=fut?'fut':!r?'leer':r.tot<800?'un':r.tot<=z1?'ok':r.tot<=z2?'leicht':'grob',done=!fut&&k!==t,pr=r&&r.prot>=pg*.9,tr=d&&(d.workouts||[]).length>0;
+    if(done){if(cat in c)c[cat]++;if(cat==='ok'){run++;best=Math.max(best,run)}else run=0;if(pr)prot++;if(tr)train++;if(r&&r.tot>=800){sum+=r.tot;cnt++}}
+    cells+=fut?`<span class="mc fut"><span>${i}</span></span>`:`<button class="mc ${cat}${k===t?' td':''}" data-mday="${k}" aria-label="${esc(fmtD(k))}: ${LB[cat]}${r?', '+fmt(r.tot)+' kcal':''}${pr?', Eiweiß erreicht':''}${tr?', Training':''}"><span>${i}</span><i>${pr?'<b class="dp"></b>':''}${tr?'<b class="dt"></b>':''}</i></button>`}
+  const rated=c.ok+c.leicht+c.grob,q=rated?Math.round(c.ok/rated*100):null,lbl=new Date(y,m-1,1).toLocaleDateString('de-AT',{month:'long',year:'numeric'}),kpi=(l,v,s)=>`<div class="kpi"><b class="num">${v}</b><span>${l}${s?'<br>'+s:''}</span></div>`,tg=x=>x+(x===1?' Tag':' Tage');
+  const minM=addD(t,-730).slice(0,7);
+  return `<div class="card" id="monCard"><div class="mnav"><button class="ghost" data-mnav="-1" aria-label="Vormonat"${mMon<=minM?' disabled':''}>‹</button><h2>${esc(lbl)}</h2><button class="ghost" data-mnav="1" aria-label="Nächster Monat"${mMon>=cm?' disabled':''}>›</button></div>
+   <div class="mwd">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')}</div><div class="mgrid">${cells}</div>
+   <div class="mleg"><span><i class="ok"></i>im Ziel ≤ ${fmt(z1)}</span><span><i class="leicht"></i>leicht drüber ≤ ${fmt(z2)}</span><span><i class="grob"></i>deutlich drüber</span><span><i class="un"></i>unter 800 kcal</span><span><b class="dp"></b>Eiweiß ≥ ${fmt(Math.round(pg*.9))} g</span><span><b class="dt"></b>Training</span></div>
+   ${rated?`<div class="kpis" style="margin:12px 0 0">${kpi('Tage im Ziel',q+' %',c.ok+' von '+rated+' Tagen')}${kpi('leicht drüber',tg(c.leicht),'bis +15 %')}${kpi('deutlich drüber',tg(c.grob),'mehr als +15 %')}${kpi('Ø kcal',fmt(sum/cnt),'Ziel '+fmt(g))}${kpi('Eiweiß erreicht',tg(prot),'')}${kpi('beste Serie',tg(best),'im Ziel am Stück')}</div>`:'<p class="empty" style="margin-top:10px">In diesem Monat noch kein abgeschlossener Tag.</p>'}
+   <p class="note">Bewertet mit deinem aktuellen Tagesziel (${fmt(g)} kcal). Heute zählt erst, wenn der Tag vorbei ist. Tipp auf einen Tag öffnet ihn.${train?` · ${tg(train).replace('Tag','Trainingstag')}`:''}</p></div>`}
 /* ---------- Deine Muster (lokal, ohne KI) ---------- */
 const PMIN=5;
 function patDays(){const out=[];for(let i=1;i<=90;i++){const k=addD(today(),-i),d=S.days[k];if(!d||!(d.meals||[]).length)continue;const r=dayTot(d);if(r.tot<800)continue;
@@ -953,7 +969,8 @@ async function sleepChange(e){const vd=date,dt=addD(date,-1),H=$('#dSleepH'),M=$
   const v=h+m/60,ms=chkDay('sleepH',v,dt);if(ms.length&&!(await plausAsk(ms)))return refocus(e.target);const d=day(dt);d.sleepH=Math.round(v*100)/100;saveDay(dt);if(date===vd)fillDay()}
 $('#dSleepH').addEventListener('change',sleepChange);$('#dSleepM').addEventListener('change',sleepChange);
 $('#kprog').addEventListener('change',e=>{if(e.target.id==='kpSel'){kpSel=e.target.value;renderKProg()}});
-$('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-wmode]');if(!b)return;wMode=b.dataset.wmode;renderStats()});
+$('#stats').addEventListener('click',e=>{const mn=e.target.closest('[data-mnav]');if(mn){const [y,m]=mMon.split('-').map(Number),d=new Date(y,m-1+(+mn.dataset.mnav),1);mMon=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderStats();return}
+  const md=e.target.closest('[data-mday]');if(md){date=md.dataset.mday;show('heute');renderDyn();return}const b=e.target.closest('[data-wmode]');if(!b)return;wMode=b.dataset.wmode;renderStats()});
 $('#t-auswertung .seg').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;range=+b.dataset.range;for(const x of $$('[data-range]'))x.setAttribute('aria-pressed',String(x===b));renderStats()});
 $('#coachBtn').onclick=coach;
 $('#exSave').onclick=async()=>{const m=nz($('#exMin').value,300);if(!m)return toast('Minuten eintragen');

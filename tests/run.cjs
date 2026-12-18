@@ -223,6 +223,21 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(await page.isVisible('#ksvg'), 'Kurve nicht sichtbar');
   });
 
+  await test('Monatsübersicht: Tage nach Ziel eingefärbt', async () => {
+    await fresh();
+    await page.evaluate(async () => { const put = {migPrev1: true}, now = new Date(), y = now.getFullYear(), m = now.getMonth(), pm = new Date(y, m - 1, 15);
+      const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      [[3, 1900], [4, 2150], [5, 2600], [6, 600]].forEach(([dd, kc]) => { const k = key(new Date(pm.getFullYear(), pm.getMonth(), dd)); put['day-' + k] = {date: k, meals: [{slot: 'mittag', items: [{name: 'Essen', kcal: kc, ampel: 'gelb', eiweiss: 150}]}], workouts: dd === 3 ? [{p: 'ext', name: 'Lauf', min: 30}] : []}; });
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('teller', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(put)) tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); });
+    await page.reload(); await page.waitForTimeout(800);
+    await tab('auswertung'); ok(await page.isVisible('#monCard'), 'Monatskarte fehlt'); ok(await page.isDisabled('[data-mnav="1"]'), 'Zukunftsmonat nicht gesperrt');
+    await page.click('[data-mnav="-1"]'); await page.waitForTimeout(200);
+    ok(await page.$$eval('#monCard .mc.ok', a => a.length) === 1 && await page.$$eval('#monCard .mc.leicht', a => a.length) === 1 && await page.$$eval('#monCard .mc.grob', a => a.length) === 1 && await page.$$eval('#monCard .mc.un', a => a.length) === 1, 'Einfärbung falsch');
+    const txt = await page.textContent('#monCard'); ok(txt.includes('33 %') && txt.includes('1 von 3'), 'Bilanz falsch: ' + txt.slice(0, 300));
+    await page.click('#monCard .mc.grob'); await page.waitForTimeout(300); ok(await page.isVisible('#t-heute'), 'Tag öffnet nicht');
+  });
+
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();
   let fail = 0; for (const [p, n, d] of results) { console.log((p ? '✓ ' : '✗ ') + n + (p ? '' : '  → ' + d)); if (!p) fail++; }
   console.log(`\n${results.length - fail}/${results.length} Tests ok (${ENGINE})`); process.exit(fail ? 1 : 0);

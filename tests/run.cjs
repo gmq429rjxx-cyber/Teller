@@ -121,6 +121,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await page.reload(); await page.waitForTimeout(800); await tab('training');
     ok((await page.inputValue('[data-e="0"] [data-s="0"] [data-k=kg]')) === '80', 'laufendes Training nach Neustart verloren');
     await page.click('[data-ses="done"]'); await page.waitForTimeout(300);
+    ok(await page.isVisible('#wkIn'), 'kcal-Abfrage nach Training fehlt'); await page.click('#plaus [data-dx]'); await page.waitForTimeout(200);
     ok((await page.textContent('#whist')).includes('Upper A'), 'Training nicht in der Liste');
     ok((await page.textContent('#kraft')).includes('Als Nächstes: Lower A'), 'nächster Tag falsch');
     await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
@@ -236,6 +237,17 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(await page.$$eval('#monCard .mc.ok', a => a.length) === 1 && await page.$$eval('#monCard .mc.leicht', a => a.length) === 1 && await page.$$eval('#monCard .mc.grob', a => a.length) === 1 && await page.$$eval('#monCard .mc.un', a => a.length) === 1, 'Einfärbung falsch');
     const txt = await page.textContent('#monCard'); ok(txt.includes('33 %') && txt.includes('1 von 3'), 'Bilanz falsch: ' + txt.slice(0, 300));
     await page.click('#monCard .mc.grob'); await page.waitForTimeout(300); ok(await page.isVisible('#t-heute'), 'Tag öffnet nicht');
+  });
+
+  await test('Training-kcal als Plus aufs Tagesziel (50 %)', async () => {
+    await fresh();
+    const before = await page.textContent('#kcalRest'); ok(/noch 2.000/.test(before), 'Basis falsch: ' + before);
+    await tab('training'); await page.click('#extW summary'); await page.fill('#exName', 'Laufen'); await page.fill('#exMin', '40'); await page.fill('#exKcal', '300'); await clickC('#exSave'); await page.waitForTimeout(200);
+    await tab('heute'); const after = await page.textContent('#kcalRest'); ok(/noch 2.150/.test(after) && (await page.textContent('#kcalBonus')).includes('+150 kcal Training'), 'Plus fehlt: ' + after);
+    await tab('training'); await page.click('[data-wkcal]'); await page.fill('#wkIn', '600'); await page.click('#wkOk2'); await page.waitForTimeout(200);
+    await tab('heute'); ok((await page.textContent('#kcalBonus')).includes('+300 kcal Training'), 'Ändern wirkt nicht');
+    await tab('profil'); await page.selectOption('#pf-burn', '0'); await page.waitForTimeout(200); await tab('heute');
+    ok(await page.isHidden('#kcalBonus') && /noch 2.000/.test(await page.textContent('#kcalRest')), '0 % wirkt nicht');
   });
 
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();

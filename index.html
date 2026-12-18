@@ -26,7 +26,7 @@
   <div class="datenav"><button id="prevD" aria-label="Vorheriger Tag">‹</button><strong id="dateLbl">Heute</strong><button id="nextD" aria-label="Nächster Tag">›</button></div>
   <div class="sum">
     <div class="plate"><svg viewBox="0 0 120 120" id="plate" aria-hidden="true"></svg><div class="c"><b id="kcalBig" class="num">0</b><span id="kcalGoal">kcal</span></div></div>
-    <div class="side"><p id="kcalRest" class="num">–</p><p id="protLine"></p><div class="amp" id="ampLine"></div></div>
+    <div class="side"><p id="kcalRest" class="num">–</p><p id="kcalBonus" hidden></p><p id="protLine"></p><div class="amp" id="ampLine"></div></div>
   </div>
   </div>
 </div></header>
@@ -138,6 +138,7 @@
       <label>Geschlecht<select id="pf-sex"><option value="m">männlich</option><option value="w">weiblich</option></select></label>
       <label>Alltag<select id="pf-act"><option value="1.25">Büro, kaum Bewegung</option><option value="1.35">Büro + etwas Bewegung</option><option value="1.5">viel auf den Beinen</option></select></label>
       <label>Defizit pro Tag<select id="pf-deficit"><option value="300">300 kcal (sanft)</option><option value="500">500 kcal (ca. 0,5 kg/Woche)</option><option value="700">700 kcal (zügig)</option></select></label>
+      <label>Training aufs Ziel<select id="pf-burn"><option value="0">nicht anrechnen</option><option value="50">50 % anrechnen (empfohlen)</option><option value="100">100 % anrechnen</option></select></label>
       <label>Eigenes kcal-Ziel (optional)<input id="pf-manual" inputmode="numeric" placeholder="leer = berechnet"></label>
       <label class="chk"><input type="checkbox" id="pf-gf">Ich esse glutenfrei</label>
       <label style="grid-column:1/-1">Infos für Claude (Gewohnheiten, Vorlieben)<textarea id="pf-info" style="min-height:96px" placeholder="z.B. kein Frühstück, Jause um 9 in der Arbeit, mittags Kantine, abends Jause zu Hause; mag nichts Scharfes; kein Alkohol"></textarea></label>

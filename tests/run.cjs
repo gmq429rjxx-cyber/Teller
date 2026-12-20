@@ -235,6 +235,7 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('auswertung'); ok(await page.isVisible('#monCard'), 'Monatskarte fehlt'); ok(await page.isDisabled('[data-mnav="1"]'), 'Zukunftsmonat nicht gesperrt');
     await page.click('[data-mnav="-1"]'); await page.waitForTimeout(200);
     ok(await page.$$eval('#monCard .mc.ok', a => a.length) === 1 && await page.$$eval('#monCard .mc.leicht', a => a.length) === 1 && await page.$$eval('#monCard .mc.grob', a => a.length) === 1 && await page.$$eval('#monCard .mc.un', a => a.length) === 1, 'Einfärbung falsch');
+    ok(await page.$eval('#monCard .mc.grob .ms', e => e.textContent) === '++' && await page.$eval('#monCard .mc.ok .ms', e => e.textContent) === '✓', 'Symbole fehlen');
     const txt = await page.textContent('#monCard'); ok(txt.includes('33 %') && txt.includes('1 von 3'), 'Bilanz falsch: ' + txt.slice(0, 300));
     await page.click('#monCard .mc.grob'); await page.waitForTimeout(300); ok(await page.isVisible('#t-heute'), 'Tag öffnet nicht');
   });
@@ -248,6 +249,17 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await tab('heute'); ok((await page.textContent('#kcalBonus')).includes('+300 kcal Training'), 'Ändern wirkt nicht');
     await tab('profil'); await page.selectOption('#pf-burn', '0'); await page.waitForTimeout(200); await tab('heute');
     ok(await page.isHidden('#kcalBonus') && /noch 2.000/.test(await page.textContent('#kcalRest')), '0 % wirkt nicht');
+  });
+
+  await test('Tagespensum zuklappbar und gemerkt, Wasser-Knöpfe in einer Reihe', async () => {
+    await fresh();
+    ok(!(await page.$eval('#nutriF', e => e.open)), 'Tagespensum sollte zu sein');
+    await page.$eval('#nutriF summary', e => e.click()); await page.waitForTimeout(150); await page.reload(); await page.waitForTimeout(700);
+    ok(await page.$eval('#nutriF', e => e.open), 'Zustand nicht gemerkt');
+    const tops = await page.$$eval('.wbtn button', a => a.map(b => Math.round(b.getBoundingClientRect().top)));
+    ok(tops.length === 3 && new Set(tops).size === 1, 'Wasser-Knöpfe umgebrochen');
+    const small = await page.$$eval('main button, nav button', a => a.filter(b => b.offsetParent && b.getBoundingClientRect().height > 0 && (b.getBoundingClientRect().height < 43.5 && !b.closest('.mhead,.tab-add,.tab') )).map(b => (b.id || b.className || b.textContent.trim()).slice(0, 30) + ':' + Math.round(b.getBoundingClientRect().height)));
+    ok(!small.length, 'Zu kleine Knöpfe: ' + small.join(', '));
   });
 
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();

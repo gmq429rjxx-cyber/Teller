@@ -56,7 +56,7 @@
   <div class="card water">
     <div class="wrow"><b>Wasser</b><span class="num" id="wTxt">0 / 2,0 l</span></div>
     <div class="wbar"><i id="wFill"></i></div>
-    <div class="wbtn"><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">− 0,25 l</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ Glas 0,25 l</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ Flasche 0,5 l</button></div>
+    <div class="wbtn"><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">− 0,25 l</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ 0,25 l</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ 0,5 l</button></div>
     <p class="note" id="wNote"></p>
   </div>
   <details class="card fold ideas">
@@ -72,7 +72,7 @@
   <div class="seg" role="group" aria-label="Zeitraum"><button data-range="7" aria-pressed="true">7 Tage</button><button data-range="14" aria-pressed="false">14 Tage</button><button data-range="30" aria-pressed="false">30 Tage</button></div>
   <div id="stats"></div>
   <details class="card fold coach">
-    <summary><h2>Wochen-Feedback</h2><span class="fs" id="coachSum"></span></summary>
+    <summary><h2>Feedback von Claude</h2><span class="fs" id="coachSum"></span></summary>
     <p class="note" style="margin:0 0 10px">Claude liest deine letzten 14 Tage und sagt dir, was gut läuft, was du tauschen solltest und was du weglassen kannst.</p>
     <button class="pri" id="coachBtn">Feedback holen</button>
     <div id="coach"></div>
@@ -145,7 +145,7 @@
       <label style="grid-column:1/-1">Infos für Claude (Gewohnheiten, Vorlieben)<textarea id="pf-info" style="min-height:96px" placeholder="z.B. kein Frühstück, Jause um 9 in der Arbeit, mittags Kantine, abends Jause zu Hause; mag nichts Scharfes; kein Alkohol"></textarea></label>
     </div>
     <p id="pfGoal" style="font-weight:700;margin:14px 0 0"></p>
-    <div class="row"><button class="pri" id="pfSave">Speichern</button></div>
+    <div class="row"><button class="pri" id="pfSave">Profil speichern</button></div>
   </div>
   <div class="card">
     <h2>Design</h2>
@@ -160,9 +160,9 @@
       <label>Modell<select id="ai-model"></select></label>
     </div>
     <label class="chk" style="margin-top:12px"><input type="checkbox" id="ai-body" checked>Alter, Größe und Gewicht an Claude schicken</label>
-    <p class="note" style="margin-top:4px">Nur für Essens-Ideen und Wochen-Feedback. Ausgeschaltet werden die Tipps allgemeiner. Nie gesendet: dein Name, dein Backup, Tage, die die Frage nicht braucht. Unter jeder Antwort steht, was an Claude ging.</p>
+    <p class="note" style="margin-top:4px">Nur für Essens-Ideen und Feedback von Claude. Ausgeschaltet werden die Tipps allgemeiner. Nie gesendet: dein Name, dein Backup, Tage, die die Frage nicht braucht. Unter jeder Antwort steht, was an Claude ging.</p>
     <p class="note" id="aiState"></p>
-    <div class="row"><button class="pri" id="ai-save">Speichern</button><button class="ghost" id="ai-del">Key entfernen</button></div>
+    <div class="row"><button class="pri" id="ai-save">Key speichern</button><button class="ghost" id="ai-del">Key entfernen</button></div>
   </div>
   <div class="card">
     <h2>Daten</h2>

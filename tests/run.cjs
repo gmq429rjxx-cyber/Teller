@@ -127,6 +127,27 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
     ok((await page.textContent('[data-e="0"] .exh')).includes('zuletzt 80×8'), 'zuletzt-Wert fehlt');
   });
+  await test('Bestwert im Training und Serie auf Heute', async () => {
+    await fresh();
+    await page.evaluate(async () => {
+      const ds = d => d.toISOString().slice(0, 10), put = {migPrev1: true, profile: {height: 180, startW: 90, target: 85, age: 33}};
+      for (let i = 1; i <= 3; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i); const k = ds(d);
+        put['day-' + k] = {date: k, meals: [{slot: 'mittag', items: [{name: 'Essen', kcal: 1200, ampel: 'gelb', eiweiss: 40}]}],
+          workouts: i === 1 ? [{p: 'kraft', plan: 'ua', name: 'Upper A', min: 50, ex: [{n: 'Bankdrücken', sets: [{kg: 70, r: 8}]}]}]
+                  : i === 2 ? [{p: 'kraft', plan: 'ua', name: 'Upper A', min: 50, ex: [{n: 'Bankdrücken', sets: [{kg: 80, r: 6}, {kg: 75, r: 6}]}]}] : []}; }
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('teller', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); for (const [k, v] of Object.entries(put)) tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close();
+    });
+    await page.reload(); await page.waitForTimeout(800);
+    ok(await page.isVisible('#streakLine'), 'Serie nicht sichtbar');
+    ok((await page.textContent('#streakLine')).includes('3 Tage in Folge'), 'Serie falsch: ' + await page.textContent('#streakLine'));
+    await tab('training'); await page.click('[data-start="ua"]'); await page.waitForTimeout(200);
+    const h = await page.textContent('[data-e="0"] .exh');
+    ok(h.includes('zuletzt 70×8') && h.includes('Bestwert 80×6'), 'Bestwert fehlt: ' + h);
+    await page.fill('[data-e="0"] [data-s="0"] [data-k=kg]', '85'); await page.fill('[data-e="0"] [data-s="0"] [data-k=r]', '6');
+    await page.click('[data-ses="done"]'); await page.waitForTimeout(300);
+    ok((await page.textContent('body')).includes('Neuer Bestwert: Bankdrücken'), 'Hinweis auf neuen Bestwert fehlt');
+  });
   await test('Plus-Knopf: Foto direkt schätzen', async () => {
     await fresh(); await setKey(); await tab('training');
     await page.setInputFiles('#camIn', {name:'p.png', mimeType:'image/png', buffer:TINY_PNG});

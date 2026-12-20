@@ -343,6 +343,7 @@ body.noscroll{overflow:hidden}
 .mleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:0.75rem;color:var(--mute);margin-top:10px}.mleg span{display:inline-flex;align-items:center;gap:5px}.mleg i{width:12px;height:12px;border-radius:4px;display:inline-block}
 .mleg i{display:inline-grid!important;place-items:center;width:16px!important;height:16px!important;font-style:normal;font-size:0.625rem;font-weight:800}.mleg i.ok{background:var(--gruen);color:var(--on-gruen)}.mleg i.leicht{background:var(--gelb);color:var(--on-gelb)}.mleg i.grob{background:var(--rot);color:var(--on-rot)}.mleg i.un{background:var(--line)}.mleg .dp,.mleg .dt{background:var(--ink)}
 .wk{min-height:32px;min-width:44px;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}.wk.none{color:var(--mute)}
+#streakLine{margin:2px 0 0;font-size:0.8125rem;font-weight:600;color:var(--gruen-t)}
 #kcalBonus{margin:2px 0 4px;font-size:0.8125rem;font-weight:600;color:var(--gruen-t)}
 /* ========== Tippflächen: mindestens 44 × 44 px ========== */
 .x{width:44px;height:44px}

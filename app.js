@@ -140,12 +140,13 @@ const safe=f=>{try{f()}catch(e){onErr(e)}};
 function setSync(s){$('#sync').textContent=s;$('#syncLong').textContent='Alle Einträge liegen nur auf diesem iPhone. Nach außen geht nur, was du schätzen lässt: Fotos und Beschreibung direkt an Claude (Anthropic API), mit deinem Key.'}
 
 /* ---------- Kopf ---------- */
+function streakNow(){let n=0,k=addD(today(),-1);while(n<3650){const d=S.days[k],r=d&&(d.meals||[]).length?dayTot(d):null;if(!r||r.tot<800||r.tot>dGoal(k)*1.05)break;n++;k=addD(k,-1)}return n}
 function renderHeader(){const r=dayTot(day(date)),g=dGoal(date),bn=bonus(date),R=52,C=2*Math.PI*R,scale=Math.max(g,r.tot);let off=0,arcs='';
   for(const k of ['gruen','gelb','rot']){const len=C*r[k]/scale;if(len>0.5){arcs+=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--${k})" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${(C-len).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 60 60)"/>`;off+=len}}
   $('#plate').innerHTML=`<circle r="60" cx="60" cy="60" fill="var(--surface-2)"/><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}`;
   const rest=g-r.tot;$('#kcalBig').textContent=fmt(r.tot);$('#kcalGoal').textContent='von '+fmt(g)+' kcal';
   const kr=$('#kcalRest');kr.textContent=(rest>=0?'noch '+fmt(rest)+' kcal':fmt(-rest)+' kcal über Ziel');kr.className='num'+(rest<0?' over':'');{const kb=$('#kcalBonus');kb.hidden=!bn;kb.textContent=bn?`inkl. +${fmt(bn)} kcal Training`:''}
-  $('#protLine').textContent='Eiweiß '+fmt(r.prot)+' / '+fmt(pGoal())+' g';
+  $('#protLine').textContent='Eiweiß '+fmt(r.prot)+' / '+fmt(pGoal())+' g';{const sl=$('#streakLine'),n=date===today()?streakNow():0;sl.hidden=n<2;sl.textContent=n>=2?n+' Tage in Folge im Ziel':''}
   $('#ampLine').innerHTML=['gruen','gelb','rot'].map(k=>`<span><i class="dot ${k}"></i>${AMP[k]} ${r.tot?Math.round(r[k]/r.tot*100):0} %</span>`).join('');
   $('#dateLbl').textContent=date===today()?'Heute':date===addD(today(),-1)?'Gestern':fmtD(date);$('#nextD').disabled=date>=today()}
 
@@ -799,6 +800,12 @@ try{SES=JSON.parse(localStorage.getItem('teller-session')||'null')}catch(e){}
 const sesSave=()=>{try{SES?localStorage.setItem('teller-session',JSON.stringify(SES)):localStorage.removeItem('teller-session')}catch(e){}};
 function kHist(){const L=[];for(const k of Object.keys(S.days).sort().reverse())for(const w of [...(S.days[k].workouts||[])].reverse())if(w.p==='kraft')L.push({k,w});return L}
 function lastEx(n){const key=n.trim().toLowerCase();for(const {k,w} of kHist()){const x=(w.ex||[]).find(e=>e.n.trim().toLowerCase()===key);if(x&&x.sets.length)return{k,sets:x.sets}}return null}
+/* Bestwert je Übung: bester Satz nach geschätztem Maximum (Epley); ohne Zusatzgewicht die meisten Wiederholungen */
+const setV=t=>{const kg=num(t.kg)||0,r=num(t.r)||0;return kg>0?e1(kg,r):r};
+const beats=(t,b)=>{const kg=num(t.kg)||0;return b.kg>0?kg>0&&setV(t)>b.v:kg>0||setV(t)>b.v};
+const setTxt=b=>b.kg>0?kgf(b.kg).replace(',0','')+'×'+b.r:b.r+' Wdh.';
+function bestEx(n){const key=n.trim().toLowerCase();let b=null;for(const {k,w} of kHist()){const x=(w.ex||[]).find(e=>e.n.trim().toLowerCase()===key);if(!x)continue;
+  for(const t of x.sets){const v=setV(t);if(v>0&&(!b||beats(t,b)))b={k,kg:num(t.kg)||0,r:num(t.r)||0,v}}}return b}
 function nextPlan(){const P=plan(),h=kHist()[0];if(!h)return P[0];const i=P.findIndex(d=>d.id===h.w.plan);return P[(i+1)%P.length]||P[0]}
 function startKraft(id){const d=plan().find(x=>x.id===id);if(!d)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
   SES={pid:d.id,name:d.name,start:Date.now(),ex:d.ex.map(x=>({n:x.n,s:+x.s||3,r:x.r,sets:Array.from({length:+x.s||3},()=>({kg:'',r:'',ok:false}))}))};sesSave();wakeOn();renderKraft();scrollTo(0,0)}
@@ -807,7 +814,7 @@ function exHint(x,l){if(!l)return'';const top=repTop(x.r),lk=Math.max(...l.sets.
 function renderKraft(){const el=$('#kraft');if(!el)return;
   if(SES){const mins=Math.max(0,Math.round((Date.now()-SES.start)/60000));
     el.innerHTML=`<div class="card ses"><div class="sesh"><h2>${esc(SES.name)}</h2><span class="num note" style="margin:0">${mins} min</span></div>
-    ${SES.ex.map((x,i)=>{const l=lastEx(x.n);return `<div class="ex" data-e="${i}"><div class="exh"><b>${esc(x.n)}</b><small>Ziel ${x.s} × ${esc(x.r)}${l?' · zuletzt '+l.sets.map(t=>esc(String(t.kg).replace('.',','))+'×'+esc(t.r)).join(' · '):''}</small>${exHint(x,l)}</div>
+    ${SES.ex.map((x,i)=>{const l=lastEx(x.n),bw=bestEx(x.n);return `<div class="ex" data-e="${i}"><div class="exh"><b>${esc(x.n)}</b><small>Ziel ${x.s} × ${esc(x.r)}${l?' · zuletzt '+l.sets.map(t=>esc(String(t.kg).replace('.',','))+'×'+esc(t.r)).join(' · '):''}${bw?' · Bestwert '+esc(setTxt(bw)):''}</small>${exHint(x,l)}</div>
       ${x.sets.map((t,j)=>{const lt=l&&(l.sets[j]||l.sets[l.sets.length-1]);return `<div class="set${t.ok?' ok':''}" data-s="${j}"><span class="sn">${j+1}</span><input data-k="kg" inputmode="decimal" aria-label="Gewicht in kg Satz ${j+1}" placeholder="${lt?esc(String(lt.kg).replace('.',',')):'kg'}" value="${esc(String(t.kg).replace('.',','))}"><span>kg</span><input data-k="r" inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" placeholder="${lt?esc(lt.r):'Wdh'}" value="${esc(t.r)}"><span>Wdh</span><button class="ck" data-ok aria-label="Satz ${j+1} erledigt">✓</button></div>`}).join('')}
       <button class="ghost sm addset" data-add>+ Satz</button></div>`}).join('')}
     <div class="row"><button class="ghost" data-rest>Pause 90 s</button><span class="num" id="restT"></span><span class="sp"></span><button class="ghost" data-ses="cancel">Abbrechen</button><button class="pri" data-ses="done">Training beenden</button></div></div>`;return}
@@ -835,9 +842,9 @@ $('#kraft').addEventListener('click',e=>{const b=e.target.closest('button');if(!
     if('rest' in ds)return startRest();
     if(ds.ses==='cancel'){dlg(`<h2 style="font-size:18px">Training abbrechen?</h2><p style="margin:8px 0">Die eingetragenen Sätze werden nicht gespeichert.</p><div class="row"><button class="ghost" data-dx>Weiter trainieren</button><button class="pri" id="sesNo">Training verwerfen</button></div>`,(box,close)=>{box.querySelector('#sesNo').onclick=()=>{SES=null;sesSave();wakeOff();clearInterval(restIv);close();renderKraft()}});return}
     if(ds.ses==='done'){const ex=SES.ex.map(x=>({n:x.n,sets:x.sets.filter(t=>num(t.r)>0).map(t=>({kg:num(t.kg)||0,r:num(t.r)}))})).filter(x=>x.sets.length);
-      if(!ex.length)return toast('Noch kein Satz eingetragen');const w={p:'kraft',plan:SES.pid,name:SES.name,min:Math.max(1,Math.round((Date.now()-SES.start)/60000)),ex,t:new Date().toTimeString().slice(0,5)};
+      if(!ex.length)return toast('Noch kein Satz eingetragen');const pr=ex.filter(x=>{const b=bestEx(x.n);return b&&x.sets.some(t=>beats(t,b))}).map(x=>x.n);const w={p:'kraft',plan:SES.pid,name:SES.name,min:Math.max(1,Math.round((Date.now()-SES.start)/60000)),ex,t:new Date().toTimeString().slice(0,5)};
       const d=day(today());d.workouts=d.workouts||[];d.workouts.push(w);saveDay(today());SES=null;sesSave();wakeOff();clearInterval(restIv);renderKraft();renderHist();renderDyn();askKcal(today(),d.workouts.length-1,1);
-      toast(`Gespeichert: ${w.name}, ${kSets(w)} Sätze, ${fmt(kVol(w))} kg bewegt`);return}}
+      toast(pr.length?`Neuer Bestwert: ${pr.join(', ')}`:`Gespeichert: ${w.name}, ${kSets(w)} Sätze, ${fmt(kVol(w))} kg bewegt`);return}}
   if(PED){const di=b.closest('[data-d]'),d=di&&PED[+di.dataset.d];
     if('xadd' in ds){d.ex.push({n:'',s:3,r:'8–10'});renderPlanEd();return}
     if('xdel' in ds){d.ex.splice(+b.closest('[data-x]').dataset.x,1);renderPlanEd();return}

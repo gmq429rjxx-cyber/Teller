@@ -9,6 +9,11 @@ const ENGINE = process.env.BROWSER || 'chromium';
 const engine = require('playwright')[ENGINE];
 const ROOT = path.resolve(__dirname, '..');
 const TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.webmanifest':'application/manifest+json'};
+// Release-Schutz: app.js, sw.js und version.json müssen dieselbe Version tragen – sonst zeigt die App endlos „Neu laden“
+{ const av = (fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').match(/APP_VERSION='([^']+)'/) || [])[1],
+    sv = (fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE = 'teller-([^']+)'/) || [])[1],
+    jv = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).version;
+  if (!av || av !== sv || av !== jv) { console.error(`✗ Versionen passen nicht zusammen: app.js ${av} · sw.js ${sv} · version.json ${jv}`); process.exit(1); } }
 let fakeVersion = null;
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';

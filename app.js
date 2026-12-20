@@ -1,5 +1,5 @@
 {
-const APP_VERSION='2026.12.20-1';
+const APP_VERSION='2026.12.20-3';
 const SLOTS=[['arbeit','Frühstück'],['mittag','Mittag'],['jause','Abend'],['snack','Snack'],['drink','Getränk']];
 const SL=Object.fromEntries(SLOTS);
 const AMP={gruen:'Grün',gelb:'Gelb',rot:'Rot'};

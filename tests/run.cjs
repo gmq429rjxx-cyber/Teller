@@ -35,7 +35,7 @@ const tab = async t => { await page.click(t === 'profil' ? '#goProfil' : `nav.ta
 async function setKey(){ await tab('profil'); await page.fill('#ai-key', 'sk-ant-test-0000'); await page.click('#ai-save'); await page.waitForTimeout(200); await tab('heute'); }
 // Knopf direkt auslösen: in WebKit-Emulation liegt die feste Tab-Leiste beim Treffertest manchmal darüber
 const clickC = async sel => { await page.$eval(sel, b => { b.scrollIntoView({block:'center'}); b.click(); }); await page.waitForTimeout(150); };
-async function openEntry(){ if (await page.isHidden('#sheet')) { await page.$eval('[data-addslot="arbeit"]', b => b.click()); await page.waitForTimeout(400); } }
+async function openEntry(){ if (!(await page.$('#sheet.on'))) { await page.$eval('[data-addslot="arbeit"]', b => b.click()); await page.waitForTimeout(400); } }
 async function saveMeal(){ await page.click('#pending [data-act=save]'); await page.waitForTimeout(300); if (await page.$('[data-pl="1"]')) { await page.click('[data-pl="1"]'); await page.waitForTimeout(300); } }
 
 (async () => {

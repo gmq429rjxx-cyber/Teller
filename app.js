@@ -184,8 +184,10 @@ function renderMeals(){const d=day(date),dt=dayTot(d),g=dGoal(date);
   rows.push(`<div class="mrow tr"><button class="mhead" data-goto="training"><span class="mpic mic">${MICON.training}</span><span class="mt"><b>Training</b><small>${W.length?esc(W.map(w=>w.p==='kraft'?w.name:w.p==='ext'?(w.name||'Training'):(PROGS.find(p=>p.id===w.p)||{name:'Training'}).name).join(', '))+` · ${wmin} min${wk?' · '+fmt(wk)+' kcal':''}`:'heute noch keins'}</small></span></button><button class="madd" data-goto="training" aria-label="Training starten">+</button></div>`);
   $('#meals').innerHTML=rows.join('')}
 /* Eintragen als Blatt von unten: Formular oder „Prüfen & speichern“, nie dauerhaft unter der Liste */
-function sheetOpen(){const sh=$('#sheet');if(sh.hidden){sh.hidden=false;document.body.classList.add('noscroll');requestAnimationFrame(()=>sh.classList.add('on'))}}
-function closeSheet(){const sh=$('#sheet');sh.classList.remove('on');sh.hidden=true;document.body.classList.remove('noscroll');pending=null;$('#pending').hidden=true;$('#pending').innerHTML='';resetForm()}
+let shT=0;
+function sheetOpen(){const sh=$('#sheet');clearTimeout(shT);document.body.classList.add('noscroll');if(sh.hidden){sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('on'))}else sh.classList.add('on')}
+// Schließen gleitet nach unten – denselben Weg, auf dem das Blatt kam
+function closeSheet(now){const sh=$('#sheet');sh.classList.remove('on');clearTimeout(shT);const fin=()=>{if(!sh.classList.contains('on'))sh.hidden=true};if(now===true||matchMedia('(prefers-reduced-motion: reduce)').matches)fin();else shT=setTimeout(fin,260);document.body.classList.remove('noscroll');pending=null;$('#pending').hidden=true;$('#pending').innerHTML='';resetForm()}
 function openEntry(k){const r=$(`#slots input[value="${k}"]`);if(r)r.checked=true;pending=null;$('#pending').hidden=true;$('#entry').hidden=false;$('#entryTitle').textContent=(SLN[k]||'Mahlzeit')+' eintragen';renderQuick();sheetOpen();$('.sheetbox').scrollTop=0}
 const WG=2000;
 function renderWater(){const ml=+day(date).water||0,pc=Math.min(100,ml/WG*100);$('#wTxt').textContent=(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')+' / 2,0 l';$('#wFill').style.width=pc.toFixed(1)+'%';
@@ -479,7 +481,8 @@ function sugHTML(r){const sl=nextSlot(),restK=dGoal(date)-r.tot,restP=Math.max(0
 function renderNutri(){const el=$('#nutri'),r=dayTot(day(date)),g=dGoal(date);
   const rows=[['Kalorien',r.tot,g,'kcal','var(--pri)'],['Eiweiß',r.prot,pGoal(),'g','var(--gruen)'],['Kohlenhydrate',r.kh,khGoal(),'g','var(--gelb)'],['Fett',r.fett,fGoal(),'g','var(--rot)'],['Ballaststoffe',r.ballast,BGOAL,'g','var(--sav)']];
   const en=r.pk*4+r.kh*4+r.fett*9,pc=v=>en?Math.round(v/en*100):0;
-  el.innerHTML=`<h2>Tagespensum</h2>${rows.map(([l,v,z,u,c])=>{const p=z?Math.round(v/z*100):0;return `<div class="nr"><div class="nl"><span>${l}</span><span class="num">${fmt(v)} / ${fmt(z)} ${u} · <b>${p} %</b></span></div><div class="nb"><i style="width:${Math.min(100,p)}%;background:${c}"></i></div>${NEX[l]?`<small class="nex">${NEX[l]}</small>`:''}</div>`}).join('')}
+  $('#nutriSum').textContent=`Eiweiß ${fmt(r.prot)}/${fmt(pGoal())} · KH ${fmt(r.kh)} · Fett ${fmt(r.fett)} g`;
+  el.innerHTML=`${rows.map(([l,v,z,u,c])=>{const p=z?Math.round(v/z*100):0;return `<div class="nr"><div class="nl"><span>${l}</span><span class="num">${fmt(v)} / ${fmt(z)} ${u} · <b>${p} %</b></span></div><div class="nb"><i style="width:${Math.min(100,p)}%;background:${c}"></i></div>${NEX[l]?`<small class="nex">${NEX[l]}</small>`:''}</div>`}).join('')}
   <div class="nl" style="margin-top:14px"><span>Kalorien-Anteile</span><span class="num note" style="margin:0">Ziel ca. 30 / 40 / 30 %</span></div>
   <div class="split">${en?`<i style="width:${pc(r.pk*4)}%;background:var(--gruen)">${pc(r.pk*4)>9?'Eiweiß '+pc(r.pk*4)+' %':''}</i><i style="width:${pc(r.kh*4)}%;background:var(--gelb)">${pc(r.kh*4)>9?'KH '+pc(r.kh*4)+' %':''}</i><i style="width:${pc(r.fett*9)}%;background:var(--rot)">${pc(r.fett*9)>9?'Fett '+pc(r.fett*9)+' %':''}</i>`:`<span class="note" style="margin:auto;color:var(--mute)">${r.miss?'erst Nährwerte nachschätzen':'noch keine Daten'}</span>`}</div>${en&&r.miss?'<p class="note" style="margin:6px 0 0">Anteile nur aus Positionen mit vollständigen Nährwerten.</p>':''}
   <details class="fold sub" data-fo="sug"${FO.sug?' open':''}><summary><span>Was noch passt: Vorschläge</span></summary><div class="ct">${sugHTML(r)}</div></details>${r.miss?`<div class="fillbox"><p class="note" style="margin:0">${r.miss} ${r.miss===1?'Position hat':'Positionen haben'} noch keine Werte für Kohlenhydrate, Fett und Ballaststoffe.</p><button class="ghost" id="fillN">Nährwerte nachschätzen</button></div>`:''}`}
@@ -1027,7 +1030,20 @@ $('#pf-sex').addEventListener('change',e=>{S.profile.sex=e.target.value;showGoal
 $('#pf-act').addEventListener('change',e=>{S.profile.act=num(e.target.value);showGoal()});
 $('#pf-deficit').addEventListener('change',e=>{S.profile.deficit=num(e.target.value);showGoal()});
 // iOS zeigt :active nur, wenn es einen touchstart-Empfänger gibt
+// Blatt mit dem Finger nach unten wischen: folgt 1:1, Schwung entscheidet über Schließen
+(()=>{const box=$('.sheetbox'),bg=$('.sheetbg'),rub=(o,d)=>o*d*.55/(d+.55*o);let y0=0,x0=0,dy=0,cand=false,drag=false,hist=[];
+  box.addEventListener('touchstart',e=>{cand=false;if(e.touches.length!==1||box.scrollTop>0||e.target.closest('input,textarea,select'))return;cand=true;drag=false;dy=0;y0=e.touches[0].clientY;x0=e.touches[0].clientX;hist=[[performance.now(),y0]]},{passive:true});
+  box.addEventListener('touchmove',e=>{if(!cand)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;
+    if(!drag){const d=y-y0;if(Math.abs(x-x0)>10&&Math.abs(x-x0)>Math.abs(d)){cand=false;return}if(d<-10){cand=false;return}if(d<10||box.scrollTop>0)return;drag=true;y0=y;box.style.transition='none';bg.style.transition='none'}
+    e.preventDefault();dy=y-y0;const H=box.offsetHeight;box.style.transform=`translateY(${dy<0?-rub(-dy,H):dy}px)`;bg.style.opacity=String(Math.max(0,1-Math.max(0,dy)/H));hist.push([performance.now(),y]);if(hist.length>6)hist.shift()},{passive:false});
+  const end=()=>{if(!cand)return;cand=false;if(!drag)return;drag=false;const [t1,y1]=hist[0],[t2,y2]=hist[hist.length-1],v=t2>t1?(y2-y1)/(t2-t1)*1000:0,H=box.offsetHeight;
+    const proj=dy+v/1000*.998/(1-.998),shut=proj>H*.45||v>900,dist=shut?H-dy:dy,dur=Math.max(.15,Math.min(.35,Math.abs(v)>60?dist/Math.abs(v):.3));
+    box.style.transition=`transform ${dur}s cubic-bezier(.2,.8,.2,1)`;bg.style.transition=`opacity ${dur}s`;
+    if(shut){box.style.transform='translateY(100%)';bg.style.opacity='0';setTimeout(()=>{box.style.cssText='';bg.style.cssText='';closeSheet(true)},dur*1000)}
+    else{box.style.transform='';bg.style.opacity='';setTimeout(()=>{box.style.transition='';bg.style.transition=''},dur*1000)}};
+  box.addEventListener('touchend',end);box.addEventListener('touchcancel',end)})();
 document.addEventListener('touchstart',()=>{},{passive:true});
+{const nf=$('#nutriF');try{nf.open=localStorage.getItem('teller-nutri')==='1'}catch(e){}nf.addEventListener('toggle',()=>{try{localStorage.setItem('teller-nutri',nf.open?'1':'0')}catch(e){}})}
 $('#whist').addEventListener('click',e=>{const b=e.target.closest('[data-wkcal]');if(!b)return;const [k,i]=b.dataset.wkcal.split('|');askKcal(k,+i)});
 $('#pf-burn').addEventListener('change',e=>{S.profile.burn=num(e.target.value)??50;saveProfile();renderDyn()});
 $('#pfSave').onclick=async()=>{const pm=chkProfile(S.profile);if(pm.length&&!(await plausAsk(pm))){const bad=['height','target','age','manual','weight'].find(f=>pm.some(t=>t.toLowerCase().includes({height:'größe',weight:'gewicht',target:'zielgewicht',age:'alter',manual:'kcal-ziel'}[f])));return refocus($('#pf-'+(bad||'weight')))}S.profile.gf=$('#pf-gf').checked;S.profile.info=$('#pf-info').value.slice(0,600);saveProfile();renderDyn();toast('Ziel gespeichert: '+fmt(goal())+' kcal')};

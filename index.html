@@ -52,10 +52,11 @@
   </details>
   <div class="card" id="kToday" hidden></div>
   <div class="card mlist" id="meals"></div>
-  <div class="card" id="nutri"></div>
+  <details class="card fold" id="nutriF"><summary><h2>Tagespensum</h2><span class="fs" id="nutriSum"></span></summary><div id="nutri"></div></details>
   <div class="card water">
-    <div class="wrow"><b>Wasser</b><span class="num" id="wTxt">0 / 2,0 l</span><span class="sp"></span><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">−</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ 0,25</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ 0,5</button></div>
+    <div class="wrow"><b>Wasser</b><span class="num" id="wTxt">0 / 2,0 l</span></div>
     <div class="wbar"><i id="wFill"></i></div>
+    <div class="wbtn"><button class="ghost sm" data-w="-250" aria-label="250 ml abziehen">− 0,25 l</button><button class="pri sm" data-w="250" aria-label="Glas 0,25 l dazu">+ Glas 0,25 l</button><button class="pri sm" data-w="500" aria-label="Flasche 0,5 l dazu">+ Flasche 0,5 l</button></div>
     <p class="note" id="wNote"></p>
   </div>
   <details class="card fold ideas">

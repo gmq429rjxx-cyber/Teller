@@ -288,6 +288,16 @@ async function saveMeal(){ await page.click('#pending [data-act=save]'); await p
     ok(!small.length, 'Zu kleine Knöpfe: ' + small.join(', '));
   });
 
+  await test('Profil: alle Felder gleich breit und gleich hoch (auch Datum)', async () => {
+    await fresh(); await tab('profil');
+    const box = await page.$$eval('#t-profil .pf input:not([type=checkbox]):not([type=file]), #t-profil .pf select', a => a.filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.type, Math.round(r.width), Math.round(r.height)]; }));
+    const W = new Set(box.map(x => x[1])), H = new Set(box.map(x => x[2]));
+    const pl = await page.$$eval('#t-profil .pf input:not([type=checkbox]), #t-profil .pf select', a => [...new Set(a.filter(e => e.offsetParent).map(e => getComputedStyle(e).paddingLeft))]);
+    ok(pl.length === 1, 'Text nicht bündig: ' + pl);
+    ok(await page.$eval('#t-profil .pf input[type=checkbox]', e => e.getBoundingClientRect().width < 40), 'Checkbox aufgebläht');
+    ok(box.length > 8 && W.size === 1 && H.size === 1, 'Uneinheitlich: ' + JSON.stringify(box));
+  });
+
   if (ctx) await ctx.close(); if (browser) await browser.close(); server.close();
   let fail = 0; for (const [p, n, d] of results) { console.log((p ? '✓ ' : '✗ ') + n + (p ? '' : '  → ' + d)); if (!p) fail++; }
   console.log(`\n${results.length - fail}/${results.length} Tests ok (${ENGINE})`); process.exit(fail ? 1 : 0);

@@ -107,7 +107,7 @@ textarea{min-height:76px;resize:vertical}
 #pending h3{display:flex;justify-content:space-between;font-size:1.0625rem;margin-bottom:10px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px 92px 36px;gap:6px;margin-bottom:6px;align-items:center}
 .prow.head{font-size:0.75rem;color:var(--mute)}
-.prow input,.prow select{padding:8px;min-height:40px}
+.prow input,.prow select{padding:8px;min-height:44px}
 .x{background:none;border:0;color:var(--mute);font-size:1.375rem;width:36px;height:40px;border-radius:8px}
 .x:hover{color:var(--rot)}
 .tip{font-size:0.875rem;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--tip-bg)}
@@ -291,10 +291,10 @@ nav.tabs .tab-add{justify-content:center;-webkit-user-select:none;user-select:no
 .pos{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;gap:8px;background:var(--bg)}
 .pos1{display:flex;gap:6px}.pos1 input{font-weight:600}
 .pos2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:6px}.pos3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.pos label{display:grid;gap:3px;font-size:0.75rem;color:var(--mute)}.pos input,.pos select{min-height:40px;padding:8px;font-size:1rem}.pos3 input{text-align:center}
+.pos label{display:grid;gap:3px;font-size:0.75rem;color:var(--mute)}.pos input,.pos select{min-height:44px;padding:8px;font-size:1rem}.pos3 input{text-align:center}
 .grid4.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hh{font-size:0.9375rem;margin:14px 0 4px}.hrow{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.hrow b{display:block;font-size:0.9375rem}.hrow small{color:var(--mute);font-size:0.8125rem}.hrow .add{width:40px;height:40px;border-radius:10px;border:1px solid var(--pri);background:none;color:var(--pri);font-size:1.25rem;font-weight:800}
-.pf input.ro{background:var(--surface-2,transparent);color:var(--mute)}.ro-n{font-size:0.75rem;color:var(--mute)}
+.pf input.ro{background:transparent;border-style:dashed;color:var(--mute)}.ro-n{font-size:0.75rem;color:var(--mute)}
 /* Mahlzeiten-Liste wie im Bild: Zeile mit Bild, Stand und + */
 .mlist{padding:var(--mlist-pad)}.mrow{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center}.mrow:first-child{border-top:0}
 .mhead{display:flex;align-items:center;gap:14px;padding:12px 0;background:none;border:0;color:inherit;text-align:left;min-width:0;font:inherit}
@@ -370,5 +370,13 @@ button:not(:disabled):active,.photo:active,.chips label:active span{transform:sc
 details.card.fold>summary,details.sub>summary{min-height:44px}
 .mwd,.mgrid{gap:2px}
 .pex{grid-template-columns:minmax(0,1fr) 48px 60px 44px}.pex .x{width:44px}
-input[type=date]{width:100%;background:var(--field-bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:1rem;min-height:var(--field-h);color:inherit}
 .prow2 .x{flex:0 0 44px}
+/* ========== Eingabefelder: alle gleich breit und gleich hoch ========== */
+.pf input:not([type=checkbox]):not([type=radio]),.pf select,input[type=date]{display:block;width:100%;max-width:100%;height:var(--field-h);min-height:var(--field-h);padding:0 12px;font-size:1rem;line-height:1.25;border:1px solid var(--line);border-radius:10px;background-color:var(--field-bg);color:inherit;font-family:inherit}
+.pf input.ro{background-color:transparent;border-style:dashed;color:var(--mute)}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}
+.pf label{display:grid;gap:6px}
+select{-webkit-appearance:none;appearance:none;padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.fkat{padding-right:26px!important;background-position:right 8px center;background-size:10px}
